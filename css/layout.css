@@ -1,9 +1,9 @@
 /* ==========================================================================
    LAYOUT Y NAVEGACIÓN PRINCIPAL (layout.css)
-   Menú lateral oculto por defecto en PC y móvil; se abre con .sidebar.active
+   Cerrado por defecto = barra lateral de solo iconos (70px / 58px en móvil)
+   Abierto (.sidebar.active) = panel desplegado (260px) sobre la pantalla
    ========================================================================== */
 
-/* 1. Reset base y estructura principal */
 html, body {
     margin: 0;
     padding: 0;
@@ -15,58 +15,72 @@ html, body {
     width: 100%;
     min-height: 100vh;
     margin: 0;
-    padding: 0;
+    padding: 0 0 0 70px; /* Reserva el espacio exacto de la barra de iconos */
     background-color: var(--bg-main, #f8fafc);
     box-sizing: border-box;
 }
 
 /* --------------------------------------------------------------------------
-   2. Menú Lateral (Sidebar) - Oculto por defecto en todas las pantallas
+   1. Menú Lateral (Sidebar) - Solo iconos cuando está cerrado
    -------------------------------------------------------------------------- */
 .sidebar {
     position: fixed;
     top: 0;
     left: 0;
-    width: 260px;
+    width: 70px;
     height: 100vh;
     background-color: #EDEDED;
     color: #000000;
     display: flex;
     flex-direction: column;
+    overflow-x: hidden;
     overflow-y: auto;
     box-sizing: border-box;
-    transform: translateX(-100%);
-    transition: transform 0.3s ease-in-out;
-    box-shadow: none;
+    border-right: 1px solid #d4d4d8;
+    transition: width 0.25s ease, box-shadow 0.25s ease;
     z-index: 1100;
 }
 
-/* Visible únicamente cuando se abre con el botón ≡ */
+/* Estado abierto al hacer clic en ≡ */
 .sidebar.active {
-    transform: translateX(0);
+    width: 260px;
+    border-right-color: transparent;
     box-shadow: 4px 0 20px rgba(0, 0, 0, 0.18);
 }
 
+/* Cabecera / Logo */
 .sidebar-header {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 20px 24px;
+    padding: 18px 20px;
+    min-height: 68px;
+    box-sizing: border-box;
     border-bottom: 1px solid #000000;
+}
+
+.sidebar-header img,
+.sidebar-header svg {
+    flex-shrink: 0;
+    max-width: 34px;
+    max-height: 34px;
+    object-fit: contain;
 }
 
 .sidebar-header h2 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.2rem;
     font-weight: 700;
     color: #000000;
     letter-spacing: 0.5px;
+    white-space: nowrap;
 }
 
+/* Enlaces de navegación */
 .sidebar-nav {
     display: flex;
     flex-direction: column;
-    padding: 16px 12px;
+    padding: 16px 10px;
     gap: 6px;
     flex: 1;
 }
@@ -75,12 +89,13 @@ html, body {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 12px 16px;
+    padding: 12px 14px;
     color: #000000;
     text-decoration: none;
     border-radius: 8px;
     font-size: 0.95rem;
     font-weight: 500;
+    white-space: nowrap;
     transition: background-color 0.2s ease, color 0.2s ease;
 }
 
@@ -96,16 +111,39 @@ html, body {
 }
 
 .nav-icon {
-    font-size: 1.1rem;
+    font-size: 1.2rem;
+    min-width: 24px;
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
 }
 
-/* Pie del sidebar y botón de cerrar sesión */
+.nav-label {
+    white-space: nowrap;
+}
+
+/* Ocultar textos y centrar iconos mientras el menú está cerrado */
+.sidebar:not(.active) .sidebar-header {
+    justify-content: center;
+    padding: 18px 0;
+}
+
+.sidebar:not(.active) .sidebar-header h2,
+.sidebar:not(.active) .nav-label {
+    display: none;
+}
+
+.sidebar:not(.active) .nav-item,
+.sidebar:not(.active) .btn-logout-sidebar {
+    justify-content: center;
+    padding: 12px 0;
+}
+
+/* Pie del sidebar y botón de salida */
 .sidebar-footer {
     margin-top: auto;
-    padding: 16px 12px;
+    padding: 16px 10px;
     border-top: 1px solid rgba(0, 0, 0, 0.12);
 }
 
@@ -124,7 +162,7 @@ html, body {
     color: #f32323;
 }
 
-/* Capa oscura de fondo (activa en PC y móvil cuando el menú está abierto) */
+/* Capa oscura de fondo cuando se despliega el menú */
 .sidebar-overlay {
     display: none;
     position: fixed;
@@ -138,7 +176,7 @@ html, body {
 }
 
 /* --------------------------------------------------------------------------
-   3. Área de Contenido Principal (siempre al 100% del ancho)
+   2. Área de Contenido Principal
    -------------------------------------------------------------------------- */
 .main-content {
     flex: 1;
@@ -153,7 +191,6 @@ html, body {
     box-sizing: border-box;
 }
 
-/* Barra Superior (Topbar) */
 .topbar {
     background-color: #ffffff;
     border-bottom: 1px solid #e2e8f0;
@@ -176,7 +213,6 @@ html, body {
     color: #0f172a;
 }
 
-/* Botón Hamburguesa (≡) */
 .toggle-sidebar-btn {
     display: inline-flex;
     align-items: center;
@@ -196,7 +232,6 @@ html, body {
     background-color: #b9b9b8;
 }
 
-/* Contenido Interno */
 .content-body {
     padding: 32px;
     flex: 1;
@@ -204,9 +239,28 @@ html, body {
 }
 
 /* --------------------------------------------------------------------------
-   4. Adaptación para Móviles (≤ 768px)
+   3. Adaptación para Móviles / Ventanas Angostas (≤ 768px)
+      Mantiene los iconos visibles en una franja más compacta (58px)
    -------------------------------------------------------------------------- */
 @media (max-width: 768px) {
+    .app-layout {
+        padding-left: 58px;
+    }
+
+    .sidebar {
+        width: 58px;
+    }
+
+    .sidebar.active {
+        width: 250px;
+    }
+
+    .sidebar-nav,
+    .sidebar-footer {
+        padding-left: 6px;
+        padding-right: 6px;
+    }
+
     .topbar {
         padding: 12px 16px;
     }
