@@ -16,7 +16,7 @@ function obtenerSesionUsuario() {
     }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     const userSession = obtenerSesionUsuario();
     if (!userSession || (!userSession.id && !userSession.user_id)) {
         window.location.href = '../index.html';
@@ -29,7 +29,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const actIdInput = document.getElementById('act_id');
     const actFechaInput = document.getElementById('act_fecha');
     const actClienteInput = document.getElementById('act_cliente');
-    const actSectorSelect = document.getElementById('act_sector');
+    const cuadIdSelect = document.getElementById('cuad_id'); // 👈 Nuevo selector de Cuadrilla
+    const actSectorSelect = document.getElementById('act_sector'); // Se mantiene opcional por compatibilidad
     const actTipoSelect = document.getElementById('act_tipo');
     const actFormaSelect = document.getElementById('act_forma');
     const actFibraInput = document.getElementById('act_fibra');
@@ -59,6 +60,39 @@ document.addEventListener('DOMContentLoaded', () => {
         actFechaInput.value = `${year}-${month}-${day}`;
     }
 
+    // 🎯 Cargar lista de cuadrillas desde la BD
+    async function cargarCuadrillas() {
+        if (!cuadIdSelect) return;
+        const cuadIdSesion = localStorage.getItem('cuad_id') || userSession.cuad_id || '';
+
+        try {
+            const res = await fetch(`${BASE_URL}/api/cuadrillas`);
+            if (!res.ok) throw new Error('Error al obtener cuadrillas');
+
+            const data = await res.json();
+            if (data.status === 'success' && Array.isArray(data.cuadrillas) && data.cuadrillas.length > 0) {
+                cuadIdSelect.innerHTML = '<option value="">Seleccione una cuadrilla...</option>';
+                data.cuadrillas.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.cuad_id;
+                    opt.textContent = c.cuad_nombre;
+                    if (String(c.cuad_id) === String(cuadIdSesion)) {
+                        opt.selected = true;
+                    }
+                    cuadIdSelect.appendChild(opt);
+                });
+            } else {
+                cuadIdSelect.innerHTML = '<option value="">No hay cuadrillas registradas</option>';
+            }
+        } catch (err) {
+            console.error('Error cargando cuadrillas:', err);
+            cuadIdSelect.innerHTML = '<option value="">Error al cargar cuadrillas</option>';
+        }
+    }
+
+    // Cargar cuadrillas antes de comprobar si estamos en modo edición
+    await cargarCuadrillas();
+
     // Actualizar opciones de Forma según el Tipo seleccionado
     function updateFormaOptions() {
         if (!actTipoSelect || !actFormaSelect) return;
@@ -81,7 +115,7 @@ document.addEventListener('DOMContentLoaded', () => {
         calculateAll();
     }
 
-// Cálculo general de tarifas y métricas
+    // Cálculo general de tarifas y métricas
     function calculateAll() {
         const session = obtenerSesionUsuario();
         const tipo = actTipoSelect ? actTipoSelect.value : '';
@@ -94,8 +128,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const esDoble = (forma === 'DOBLE' || forma === 'RECABLEADO DOBLE');
             actCantidad = esDoble ? 2 : 1;
 
-            // Si es VISITA pero la forma es DOBLE o RECABLEADO DOBLE,
-            // se cobra como actividad/traslado/instalación normal (valor_act)
             if (tipo === 'VISITA' && !esDoble) {
                 tarifaBase = parseFloat(session.valor_visita) || 0;
             } else {
@@ -221,6 +253,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (actIdInput) actIdInput.value = item.act_id || item.id || id;
             if (actClienteInput) actClienteInput.value = item.act_cliente || '';
             if (actFechaInput) actFechaInput.value = item.act_fecha ? String(item.act_fecha).split('T')[0] : '';
+            
+            // 🎯 Preseleccionar la cuadrilla guardada en la BD
+            if (cuadIdSelect && item.cuad_id) {
+                cuadIdSelect.value = item.cuad_id;
+            }
             if (actSectorSelect) actSectorSelect.value = item.act_sector || '';
             if (actTipoSelect) actTipoSelect.value = item.act_tipo || '';
             
@@ -282,13 +319,22 @@ document.addEventListener('DOMContentLoaded', () => {
         const totalFinal = Number(calcs.actTotal) || 0;
         const fibraFinal = actFibraInput ? (parseInt(actFibraInput.value, 10) || 0) : 0;
 
-        // 1. PRESERVAR EL cuad_id ORIGINAL DE LA BASE DE DATOS EN EDICIÓN
+        // 🎯 1. TOMAR EL cuad_id SELECCIONADO EN EL DROPDOWN
         let cuadIdSeguro = null;
-        if (esEdicion && actividadCargada && actividadCargada.cuad_id !== undefined && actividadCargada.cuad_id !== null) {
-            const parsedCuad = Number(actividadCargada.cuad_id);
-            cuadIdSeguro = (!isNaN(parsedCuad) && parsedCuad > 0) ? parsedCuad : null;
+        if (cuadIdSelect && cuadIdSelect.value) {
+            const parsedSelected = parseInt(cuadIdSelect.value, 10);
+            if (!isNaN(parsedSelected) && parsedSelected > 0) {
+                cuadIdSeguro = parsedSelected;
+            }
+        } else if (esEdicion && actividadCargada && actividadCargada.cuad_id) {
+            cuadIdSeguro = Number(actividadCargada.cuad_id);
         } else if (session.cuad_id && !isNaN(Number(session.cuad_id)) && Number(session.cuad_id) > 0) {
             cuadIdSeguro = Number(session.cuad_id);
+        }
+
+        if (!cuadIdSeguro) {
+            alert('Por favor seleccione una cuadrilla.');
+            return;
         }
 
         // 2. PRESERVAR EL user_id ORIGINAL O DE SESIÓN
@@ -299,13 +345,15 @@ document.addEventListener('DOMContentLoaded', () => {
             userIdSeguro = Number(session.id || session.user_id);
         }
 
+        const sectorVal = actSectorSelect ? (actSectorSelect.value || '') : '';
+
         // Payload completo con todos los nombres de columnas y aliases para la BD
         const payload = {
             act_id: esEdicion ? Number(actId) : null,
             id: esEdicion ? Number(actId) : null,
 
             user_id: userIdSeguro,
-            cuad_id: cuadIdSeguro,
+            cuad_id: cuadIdSeguro, // 👈 ID exacto de la cuadrilla seleccionada
             act_origen: 'ACTIVIDAD PROPIA',
 
             act_fecha: actFechaInput ? (actFechaInput.value || new Date().toISOString().split('T')[0]) : new Date().toISOString().split('T')[0],
@@ -314,8 +362,8 @@ document.addEventListener('DOMContentLoaded', () => {
             act_cliente: clienteVal !== '' ? clienteVal : 'NO DEFINIDO',
             cliente: clienteVal !== '' ? clienteVal : 'NO DEFINIDO',
 
-            act_sector: actSectorSelect ? (actSectorSelect.value || 'NORTE') : 'NORTE',
-            sector: actSectorSelect ? (actSectorSelect.value || 'NORTE') : 'NORTE',
+            act_sector: sectorVal,
+            sector: sectorVal,
 
             act_tipo: actTipoSelect ? (actTipoSelect.value || 'INSTALACION') : 'INSTALACION',
             tipo: actTipoSelect ? (actTipoSelect.value || 'INSTALACION') : 'INSTALACION',

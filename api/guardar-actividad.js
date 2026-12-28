@@ -44,20 +44,35 @@ module.exports = async (req, res) => {
             ssl: { rejectUnauthorized: false }
         });
 
-        // 1. Obtener cuad_id directamente desde la tabla usuarios
-        const [userRows] = await connection.execute(
-            'SELECT cuad_id FROM usuarios WHERE user_id = ?',
-            [user_id]
-        );
-
+        // 🎯 1. PRIORIDAD: Usar el cuad_id seleccionado en el formulario
         let finalCuadId = null;
-        if (userRows.length > 0 && userRows[0].cuad_id !== null) {
-            finalCuadId = userRows[0].cuad_id;
-        } else if (cuad_id !== undefined && cuad_id !== null && !isNaN(parseInt(cuad_id))) {
-            finalCuadId = parseInt(cuad_id);
+        const parsedCuadId = parseInt(cuad_id, 10);
+
+        if (!isNaN(parsedCuadId) && parsedCuadId > 0) {
+            finalCuadId = parsedCuadId;
+        } else {
+            // Respaldo: Solo si no llegó cuad_id desde el formulario, consultamos el del usuario
+            const [userRows] = await connection.execute(
+                'SELECT cuad_id FROM usuarios WHERE user_id = ?',
+                [user_id]
+            );
+            if (userRows.length > 0 && userRows[0].cuad_id !== null) {
+                finalCuadId = userRows[0].cuad_id;
+            }
         }
 
-        // 2. Insertar la actividad asegurando el valor de cuad_id
+        // Helpers para evitar NaN o undefined en MySQL
+        const toNum = (val, fallback = 0) => {
+            const n = parseFloat(val);
+            return isNaN(n) ? fallback : n;
+        };
+
+        const toInt = (val, fallback = 0) => {
+            const n = parseInt(val, 10);
+            return isNaN(n) ? fallback : n;
+        };
+
+        // 2. Insertar la actividad asegurando el cuad_id correcto
         const query = `
             INSERT INTO actividad_detalle (
                 user_id, act_cliente, act_fecha, cuad_id, act_sector,
@@ -69,18 +84,37 @@ module.exports = async (req, res) => {
         `;
 
         const values = [
-            user_id, act_cliente || '', act_fecha, finalCuadId, act_sector || '',
-            act_tipo || '', act_forma || '', act_cantidad || 1, act_valor || 0,
-            act_fibra || 0, act_pred || 0, act_pred_valor || 0, act_ac || 0,
-            act_ac_valor || 0, act_excedente || 0, act_excedente_valor || 0,
-            act_total || 0, act_detalle || '', act_valores_cobrados || 0
+            Number(user_id),
+            act_cliente || '',
+            act_fecha,
+            finalCuadId,
+            act_sector || '',
+            act_tipo || '',
+            act_forma || '',
+            toInt(act_cantidad, 1),
+            toNum(act_valor, 0),
+            toInt(act_fibra, 0),
+            toInt(act_pred, 0),
+            toNum(act_pred_valor, 0),
+            toInt(act_ac, 0),
+            toNum(act_ac_valor, 0),
+            toInt(act_excedente, 0),
+            toNum(act_excedente_valor, 0),
+            toNum(act_total, 0),
+            act_detalle || '',
+            toNum(act_valores_cobrados, 0)
         ];
 
         await connection.execute(query, values);
 
-        return res.status(200).json({ status: 'success', message: 'Actividad registrada' });
+        return res.status(200).json({ 
+            status: 'success', 
+            message: 'Actividad registrada correctamente',
+            cuad_id_guardado: finalCuadId 
+        });
 
     } catch (error) {
+        console.error('Error en guardar-actividad:', error);
         return res.status(500).json({ status: 'error', message: error.message });
     } finally {
         if (connection) await connection.end();

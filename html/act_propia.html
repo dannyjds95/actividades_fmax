@@ -81,16 +81,12 @@
             <div class="form-grid-2">
 
 
-                <div class="form-group">
-                    <label for="act_sector">Sector *</label>
-                    <select id="act_sector" name="act_sector" required>
-                        <option value="NORTE">OTROS VALLES</option>
-                        <option value="NORTE">NORTE</option>
-                        <option value="CENTRO">CENTRO</option>
-                        <option value="SUR">SUR</option>
-                        <option value="VALLES">VALLES</option>
-                    </select>
-                </div>
+<div class="form-group">
+    <label for="cuad_id">Cuadrilla *</label>
+    <select id="cuad_id" name="cuad_id" class="form-control" required>
+        <option value="">Cargando cuadrillas...</option>
+    </select>
+</div>
 
 
 
@@ -202,18 +198,58 @@
     <script src="../js/layout.js"></script>
 
     <!-- Script para auto-asignar Fecha Actual -->
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const fechaInput = document.getElementById('act_fecha');
-            if (fechaInput && !fechaInput.value) {
-                const hoy = new Date();
-                const year = hoy.getFullYear();
-                const month = String(hoy.getMonth() + 1).padStart(2, '0');
-                const day = String(hoy.getDate()).padStart(2, '0');
-                fechaInput.value = `${year}-${month}-${day}`;
+<script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        // 1. Establecer la fecha actual por defecto
+        const fechaInput = document.getElementById('act_fecha');
+        if (fechaInput && !fechaInput.value) {
+            const hoy = new Date();
+            const year = hoy.getFullYear();
+            const month = String(hoy.getMonth() + 1).padStart(2, '0');
+            const day = String(hoy.getDate()).padStart(2, '0');
+            fechaInput.value = `${year}-${month}-${day}`;
+        }
+
+        // 2. Cargar las cuadrillas registradas desde la base de datos
+        const isVercel = window.location.hostname.includes('vercel.app');
+        const BASE_URL = isVercel ? '' : 'https://actividades-fmax-9ysb.vercel.app';
+        const selectCuadrilla = document.getElementById('cuad_id');
+
+        if (selectCuadrilla) {
+            // Obtener la cuadrilla de la sesión para preseleccionarla si existe
+            let cuadIdSesion = localStorage.getItem('cuad_id') || '';
+            try {
+                const sesion = JSON.parse(localStorage.getItem('usuario_sesion') || '{}');
+                if (!cuadIdSesion) cuadIdSesion = sesion.cuad_id || '';
+            } catch (e) {}
+
+            try {
+                const res = await fetch(`${BASE_URL}/api/cuadrillas`);
+                if (!res.ok) throw new Error('Error al obtener cuadrillas');
+
+                const data = await res.json();
+
+                if (data.status === 'success' && Array.isArray(data.cuadrillas) && data.cuadrillas.length > 0) {
+                    selectCuadrilla.innerHTML = '<option value="">Seleccione una cuadrilla...</option>';
+                    data.cuadrillas.forEach(c => {
+                        const option = document.createElement('option');
+                        option.value = c.cuad_id;
+                        option.textContent = c.cuad_nombre;
+                        if (String(c.cuad_id) === String(cuadIdSesion)) {
+                            option.selected = true;
+                        }
+                        selectCuadrilla.appendChild(option);
+                    });
+                } else {
+                    selectCuadrilla.innerHTML = '<option value="">No hay cuadrillas registradas</option>';
+                }
+            } catch (err) {
+                console.error('Error cargando cuadrillas:', err);
+                selectCuadrilla.innerHTML = '<option value="">Error al cargar cuadrillas</option>';
             }
-        });
-    </script>
+        }
+    });
+</script>
 </body>
 
 </html>
