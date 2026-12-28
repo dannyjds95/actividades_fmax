@@ -4,12 +4,25 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0284c7">
     <title>Gestión ONT - FMAX</title>
-
+    <link rel="icon" type="image/png" href="../image/logo.png">
     <link rel="stylesheet" href="../css/styles.css">
     <link rel="stylesheet" href="../css/layout.css">
     <link rel="stylesheet" href="../css/gestion_ont.css">
+
+    <!-- Enlace al Manifest -->
+    <link rel="icon" type="image/png" href="/actividades_fmax/image/logo.png">
+    <link rel="apple-touch-icon" href="/actividades_fmax/image/logo.png">
+    <link rel="manifest" href="/actividades_fmax/manifest.json">
+    <meta name="theme-color" content="#2563eb">
+
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/actividades_fmax/sw.js', { scope: '/actividades_fmax/' });
+            });
+        }
+    </script>
 </head>
 
 <body>
@@ -56,7 +69,8 @@
         <main class="main-content">
             <header class="topbar">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                    <button type="button" id="toggleSidebar" class="toggle-sidebar-btn" aria-label="Abrir menú" aria-expanded="false">☰</button>
+                    <button type="button" id="toggleSidebar" class="toggle-sidebar-btn" aria-label="Abrir menú"
+                        aria-expanded="false">☰</button>
                     <h1 class="topbar-title">Gestión ONT</h1>
                 </div>
             </header>
@@ -112,15 +126,20 @@
 
                         <h1>ACCESO ONT</h1>
                         <div class="btn-container">
-                            <button type="button" class="btn huawei" onclick="abrirOnt('http://192.168.18.1', this)">HUAWEI</button>
-                            <button type="button" class="btn tplink" onclick="abrirOnt('http://192.168.1.1/superadmin', this)">TP-LINK</button>
-                            <button type="button" class="btn netlife" onclick="abrirOnt('http://192.168.100.1/', this)">NETLIFE</button>
+                            <button type="button" class="btn huawei"
+                                onclick="abrirOnt('http://192.168.18.1', this)">HUAWEI</button>
+                            <button type="button" class="btn tplink"
+                                onclick="abrirOnt('http://192.168.1.1/superadmin', this)">TP-LINK</button>
+                            <button type="button" class="btn netlife"
+                                onclick="abrirOnt('http://192.168.100.1/', this)">NETLIFE</button>
                         </div>
 
                         <h1>ACCESO IPLANET</h1>
                         <div class="btn-container">
-                            <button type="button" class="btn ventas" onclick="abrirOnt('http://iplanet.ec:82/ventas/', this)">VENTAS</button>
-                            <button type="button" class="btn vistas" onclick="abrirOnt('http://iplanet.ec:82/soportejsx/reparaciones', this)">VISITAS</button>
+                            <button type="button" class="btn ventas"
+                                onclick="abrirOnt('http://iplanet.ec:82/ventas/', this)">VENTAS</button>
+                            <button type="button" class="btn vistas"
+                                onclick="abrirOnt('http://iplanet.ec:82/soportejsx/reparaciones', this)">VISITAS</button>
                         </div>
                     </div>
 
