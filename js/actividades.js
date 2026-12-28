@@ -28,13 +28,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const fechaDesde = document.getElementById('fecha_desde');
     const fechaHasta = document.getElementById('fecha_hasta');
     const filterTipo = document.getElementById('filter_tipo');
-    const filterCliente = document.getElementById('filter_cliente'); // Actualizado: ID correcto
+    const filterCliente = document.getElementById('filter_cliente');
     const filterCobradas = document.getElementById('filter_cobradas');
+    const filtroCuadrilla = document.getElementById('filtro_cuadrilla');
 
     // Cargar selector de períodos y auto-seleccionar el período actual
     if (typeof cargarPeriodos === 'function' && selectPeriodo) {
         cargarPeriodos(selectPeriodo);
     }
+
+    // Cargar dinámicamente las cuadrillas desde /api/cuadrillas
+    cargarFiltroCuadrillas(filtroCuadrilla);
 
     // Evento al cambiar de período en el select
     if (selectPeriodo) {
@@ -48,8 +52,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Filtros dinámicos inmediatos para selectores y fechas
-    [fechaDesde, fechaHasta, filterTipo, filterCobradas].forEach(el => {
+    // Filtros dinámicos inmediatos para selectores y fechas (incluye cuadrilla)
+    [fechaDesde, fechaHasta, filterTipo, filterCobradas, filtroCuadrilla].forEach(el => {
         if (el) el.addEventListener('change', cargarActividades);
     });
 
@@ -68,6 +72,29 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 });
+
+// Función para llenar el select de filtro de cuadrillas
+async function cargarFiltroCuadrillas(selectFiltro) {
+    if (!selectFiltro) return;
+
+    try {
+        const res = await fetch(`${BASE_URL}/api/cuadrillas`);
+        if (!res.ok) throw new Error(`Error HTTP ${res.status} al cargar cuadrillas`);
+        const data = await res.json();
+
+        if (data.status === 'success' && Array.isArray(data.cuadrillas)) {
+            selectFiltro.innerHTML = '<option value="">TODAS</option>';
+            data.cuadrillas.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.cuad_id;
+                opt.textContent = c.cuad_nombre;
+                selectFiltro.appendChild(opt);
+            });
+        }
+    } catch (err) {
+        console.error('Error cargando filtro de cuadrillas:', err);
+    }
+}
 // ===================================================
 // 3. CARGA DE DATOS (API)
 // ===================================================
@@ -81,7 +108,9 @@ async function cargarPeriodos(selectPeriodo) {
         if (data.status === 'success' && Array.isArray(data.periodos)) {
             selectPeriodo.innerHTML = '<option value="">Seleccione un período...</option>';
 
-            const hoy = new Date().toISOString().split('T')[0];
+            // Fecha local YYYY-MM-DD (evita desfase UTC)
+            const now = new Date();
+            const hoy = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
             let actualIdx = -1;
 
             data.periodos.forEach((p, index) => {
@@ -107,8 +136,10 @@ async function cargarPeriodos(selectPeriodo) {
                 selectPeriodo.selectedIndex = selIndex;
                 const optSel = selectPeriodo.options[selIndex];
 
-                document.getElementById('fecha_desde').value = optSel.dataset.inicio || '';
-                document.getElementById('fecha_hasta').value = optSel.dataset.fin || '';
+                const inputDesde = document.getElementById('fecha_desde');
+                const inputHasta = document.getElementById('fecha_hasta');
+                if (inputDesde) inputDesde.value = optSel.dataset.inicio || '';
+                if (inputHasta) inputHasta.value = optSel.dataset.fin || '';
 
                 cargarActividades();
             }
@@ -117,6 +148,16 @@ async function cargarPeriodos(selectPeriodo) {
         console.error('Error al obtener períodos:', err);
         selectPeriodo.innerHTML = '<option value="">Error al cargar períodos</option>';
     }
+}
+
+// Helper para escapar texto en HTML y atributos
+function escaparHTML(texto) {
+    return String(texto ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
 // Función auxiliar para actualizar los valores en los elementos del DOM del Resumen
@@ -157,23 +198,25 @@ async function cargarActividades() {
         }
     }
 
-    // 2. Obtener valores de los filtros de la interfaz
+    // 2. Obtener valores de los filtros de la interfaz (incluye cuadrilla)
     const inicio = document.getElementById('fecha_desde')?.value || '';
     const fin = document.getElementById('fecha_hasta')?.value || '';
     const tipo = document.getElementById('filter_tipo')?.value || '';
     const cliente = (document.getElementById('filter_cliente')?.value || '').trim();
-    const cobradas = document.getElementById('filter_cobradas')?.value || '';
+    const cobradas = (document.getElementById('filter_cobradas')?.value || '').toLowerCase();
+    const cuadId = document.getElementById('filtro_cuadrilla')?.value || '';
 
     tbody.innerHTML = '<tr><td colspan="11" class="text-center">Buscando registros...</td></tr>';
 
     try {
-        // 3. Incluir user_id y user_cargo en los parámetros de la URL
+        // 3. Incluir filtros + sesión en los parámetros de la URL
         const queryParams = new URLSearchParams({
             inicio,
             fin,
             tipo,
             cliente,
             cobradas,
+            cuad_id: cuadId,
             user_id: userId,
             user_cargo: userCargo
         });
@@ -187,7 +230,15 @@ async function cargarActividades() {
         if (data.status === 'success' && Array.isArray(data.actividades)) {
             let lista = data.actividades;
 
-            // 🔍 Respaldo Frontend: Filtrado de cliente si la API no lo realiza directamente
+            // Respaldo Frontend: asegurar que todos los filtros apliquen aunque la API no filtre alguno
+            if (cuadId !== '' && cuadId.toUpperCase() !== 'TODAS') {
+                lista = lista.filter(item =>
+                    item.cuad_id !== null &&
+                    item.cuad_id !== undefined &&
+                    String(item.cuad_id) === String(cuadId)
+                );
+            }
+
             if (cliente !== '') {
                 const queryCliente = cliente.toLowerCase();
                 lista = lista.filter(item =>
@@ -195,22 +246,24 @@ async function cargarActividades() {
                 );
             }
 
-            if (tipo !== '' && tipo !== 'TODOS') {
+            if (tipo !== '' && tipo.toUpperCase() !== 'TODOS') {
                 lista = lista.filter(item =>
                     (item.act_tipo || '').toUpperCase() === tipo.toUpperCase()
                 );
             }
 
             if (cobradas === 'si') {
-                lista = lista.filter(item => parseFloat(item.act_valores_cobrados || 0) > 0);
+                lista = lista.filter(item => (parseFloat(item.act_valores_cobrados) || 0) > 0);
             } else if (cobradas === 'no') {
-                lista = lista.filter(item => parseFloat(item.act_valores_cobrados || 0) === 0);
+                lista = lista.filter(item => (parseFloat(item.act_valores_cobrados) || 0) === 0);
             }
 
-            // 📌 Almacenar la lista activa para las tarjetas de métricas o exportación
+            // Almacenar la lista activa para las tarjetas de métricas o exportación
             window.actividadesCargadas = lista;
 
-            if (txtTotal) txtTotal.textContent = `${lista.length} registros`;
+            if (txtTotal) {
+                txtTotal.textContent = `${lista.length} ${lista.length === 1 ? 'registro' : 'registros'}`;
+            }
 
             if (lista.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="11" class="text-center">No se encontraron registros para estos filtros.</td></tr>';
@@ -231,23 +284,30 @@ async function cargarActividades() {
             tbody.innerHTML = lista.map(item => {
                 const idReg = item.id || item.act_id || 0;
 
-                const cantAct = parseFloat(item.act_cantidad || 1);
-                const excMetros = parseFloat(item.act_excedente || 0);
-                const excedenteMonto = parseFloat(item.act_excedente_valor || 0);
+                const cantAct = parseFloat(item.act_cantidad) || 1;
+                const excMetros = parseFloat(item.act_excedente) || 0;
+                const excedenteMonto = parseFloat(item.act_excedente_valor) || 0;
                 const excedenteValorFormatted = excedenteMonto.toFixed(2);
 
-                const numPtRed = parseFloat(item.act_pred || item.act_pt_red || 0);
-                const numAc = parseFloat(item.act_ac || 0);
+                const numPtRed = parseFloat(item.act_pred ?? item.act_pt_red) || 0;
+                const numAc = parseFloat(item.act_ac) || 0;
 
-                const totalMontoNum = parseFloat(item.act_total !== null && item.act_total !== undefined ? item.act_total : (item.act_valor || 0));
+                const tieneTotalValido = item.act_total !== null && item.act_total !== undefined && item.act_total !== '';
+                const totalMontoNum = tieneTotalValido
+                    ? (parseFloat(item.act_total) || 0)
+                    : (parseFloat(item.act_valor) || 0);
                 const totalMontoFormatted = totalMontoNum.toFixed(2);
 
-                const cobradoNum = parseFloat(item.act_valores_cobrados || 0);
+                const cobradoNum = parseFloat(item.act_valores_cobrados) || 0;
                 const valorCobradoFormatted = cobradoNum.toFixed(2);
 
-                // Sanitización de atributos HTML
-                const detalleLimpio = String(item.act_detalle || item.detalle || '').replace(/"/g, '&quot;');
-                const tipoLimpio = String(item.act_tipo || 'INSTALACION').replace(/"/g, '&quot;');
+                // Sanitización de valores HTML
+                const detalleLimpio = escaparHTML(item.act_detalle || item.detalle || '');
+                const tipoTexto = item.act_tipo || 'GENERAL';
+                const tipoLimpio = escaparHTML(item.act_tipo || 'INSTALACION');
+                const clienteLimpio = escaparHTML(item.act_cliente || 'N/A');
+                const formaLimpia = escaparHTML(item.act_forma || 'NORMAL');
+                const fibraNum = parseFloat(item.act_fibra) || 0;
 
                 // Sumatorias acumuladas
                 sumActividades += cantAct;
@@ -267,14 +327,14 @@ async function cargarActividades() {
                     : 'badge-default';
 
                 return `
-    <tr data-detalle="${detalleLimpio}" data-cobrado="${valorCobradoFormatted}" data-tipo="${tipoLimpio}">
+    <tr data-cuad-id="${escaparHTML(item.cuad_id ?? '')}" data-detalle="${detalleLimpio}" data-cobrado="${valorCobradoFormatted}" data-tipo="${tipoLimpio}">
         <td class="col-fecha text-center">${fechaFormateada}</td>
-        <td class="col-cliente">${item.act_cliente || 'N/A'}</td>
-        <td class="text-center"><span class="badge-tipo ${claseBadge}">${item.act_tipo || 'GENERAL'}</span></td>
-        <td class="text-center">${item.act_forma || 'NORMAL'}</td>
-        <td class="text-center">${item.act_fibra || 0} m</td>
+        <td class="col-cliente">${clienteLimpio}</td>
+        <td class="text-center"><span class="badge-tipo ${claseBadge}">${escaparHTML(tipoTexto)}</span></td>
+        <td class="text-center">${formaLimpia}</td>
+        <td class="text-center">${fibraNum} m</td>
         <td class="text-center">
-            ${excMetros} m 
+            ${excMetros} m
             ${excedenteMonto > 0
                         ? `<span class="badge-excedente">($${excedenteValorFormatted})</span>`
                         : `<span class="val-zero">($${excedenteValorFormatted})</span>`}
@@ -289,14 +349,13 @@ async function cargarActividades() {
         </td>
         <td class="text-center">
             <div class="action-buttons">
-                <!-- Botón Ver Detalle (Lupa) -->
                 <button class="btn-action btn-view" onclick="verDetalleActividad(${idReg})" title="Ver Detalle">🔍</button>
                 <button class="btn-action btn-edit" onclick="editarActividad(${idReg})">Editar</button>
                 <button class="btn-action btn-delete" onclick="eliminarActividad(${idReg})">Eliminar</button>
             </div>
         </td>
     </tr>
-`;
+    `;
             }).join('');
 
             // 5. Actualizar la tarjeta de resumen en el DOM
@@ -312,12 +371,14 @@ async function cargarActividades() {
 
         } else {
             window.actividadesCargadas = [];
+            if (txtTotal) txtTotal.textContent = '0 registros';
             tbody.innerHTML = '<tr><td colspan="11" class="text-center">No se pudieron obtener los datos.</td></tr>';
             actualizarResumenTotales(0, 0, 0, 0, 0, 0, 0);
         }
     } catch (err) {
         window.actividadesCargadas = [];
         console.error('Error al cargar lista de actividades:', err);
+        if (txtTotal) txtTotal.textContent = '0 registros';
         tbody.innerHTML = '<tr><td colspan="11" class="text-center text-red">Error al conectar con la base de datos.</td></tr>';
         actualizarResumenTotales(0, 0, 0, 0, 0, 0, 0);
     }
@@ -364,45 +425,61 @@ async function eliminarActividad(idActividad) {
 }
 
 function vaciarFiltros() {
-    // 1. Limpiar campos de texto y selects (Actualizado: filter_cliente)
+    // 1. Limpiar campos de texto y selects (incluye filtro_cuadrilla)
     const filterTipo = document.getElementById('filter_tipo');
     const filterCliente = document.getElementById('filter_cliente');
     const filterCobradas = document.getElementById('filter_cobradas');
+    const filtroCuadrilla = document.getElementById('filtro_cuadrilla');
 
-    if (filterTipo) filterTipo.value = '';
+    const resetSelect = (el) => {
+        if (!el) return;
+        if (el.options.length > 0) {
+            el.selectedIndex = 0;
+        } else {
+            el.value = '';
+        }
+    };
+
+    resetSelect(filterTipo);
+    resetSelect(filterCobradas);
+    resetSelect(filtroCuadrilla);
     if (filterCliente) filterCliente.value = '';
-    if (filterCobradas) filterCobradas.value = '';
 
-    // 2. Restablecer el selector al Período Actual basado en la fecha de hoy
+    // 2. Restablecer el selector al Período Actual usando la fecha local (evita desfase UTC)
     const selectPeriodo = document.getElementById('select_periodo');
     const fechaDesde = document.getElementById('fecha_desde');
     const fechaHasta = document.getElementById('fecha_hasta');
 
     if (selectPeriodo && selectPeriodo.options.length > 0) {
-        const hoy = new Date().toISOString().split('T')[0];
+        const now = new Date();
+        const hoy = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         let actualIdx = -1;
 
         // Buscar qué opción abarca la fecha actual
         for (let i = 0; i < selectPeriodo.options.length; i++) {
             const opt = selectPeriodo.options[i];
-            if (opt.dataset.inicio && opt.dataset.fin) {
-                if (hoy >= opt.dataset.inicio && hoy <= opt.dataset.fin) {
-                    actualIdx = i;
-                    break;
-                }
+            if (opt.dataset.inicio && opt.dataset.fin && hoy >= opt.dataset.inicio && hoy <= opt.dataset.fin) {
+                actualIdx = i;
+                break;
             }
         }
 
-        // Si se encuentra el período actual se selecciona, sino se usa el primero disponible
+        // Si se encuentra el período actual se selecciona, sino el primero disponible
         const selIndex = actualIdx !== -1 ? actualIdx : (selectPeriodo.options.length > 1 ? 1 : 0);
         selectPeriodo.selectedIndex = selIndex;
 
-        // Asignar las fechas desde/hasta del período seleccionado
+        // Asignar las fechas desde/hasta del período seleccionado (o limpiar si no existen)
         const optSel = selectPeriodo.options[selIndex];
         if (optSel && optSel.dataset.inicio && optSel.dataset.fin) {
             if (fechaDesde) fechaDesde.value = optSel.dataset.inicio;
             if (fechaHasta) fechaHasta.value = optSel.dataset.fin;
+        } else {
+            if (fechaDesde) fechaDesde.value = '';
+            if (fechaHasta) fechaHasta.value = '';
         }
+    } else {
+        if (fechaDesde) fechaDesde.value = '';
+        if (fechaHasta) fechaHasta.value = '';
     }
 
     // 3. Consultar las actividades con los filtros limpios
@@ -417,78 +494,100 @@ function abrirModalDetalle(tipoMetrica) {
 
     if (!modal || !tbody || !thead) return;
 
+    const baseLista = Array.isArray(window.actividadesCargadas)
+        ? window.actividadesCargadas
+        : [];
+
+    // Helpers numéricos consistentes con cargarActividades()
+    const obtenerTotal = (item) => {
+        const tieneTotal = item.act_total !== null && item.act_total !== undefined && item.act_total !== '';
+        return tieneTotal
+            ? (parseFloat(item.act_total) || 0)
+            : (parseFloat(item.act_valor) || 0);
+    };
+    const obtenerPtRed = (item) => parseFloat(item.act_pred ?? item.act_pt_red) || 0;
+    const obtenerAc = (item) => parseFloat(item.act_ac) || 0;
+    const obtenerCobrado = (item) => parseFloat(item.act_valores_cobrados) || 0;
+    const obtenerExcedenteM = (item) => parseFloat(item.act_excedente) || 0;
+    const obtenerExcedenteVal = (item) => parseFloat(item.act_excedente_valor) || 0;
+
     let registrosFiltrados = [];
     let tituloTexto = '';
-    let nombreColumnaMétrica = '';
-    let obtenerValorMétrica = (item) => '';
+    let nombreColumnaMetrica = '';
+    let obtenerValorMetrica = () => '';
 
     // Filtrado y configuración dinámica según la tarjeta seleccionada
     switch (tipoMetrica) {
         case 'excedente':
             tituloTexto = 'Actividades con Excedente';
-            nombreColumnaMétrica = 'Excedente';
-            registrosFiltrados = (window.actividadesCargadas || []).filter(item =>
-                parseFloat(item.act_excedente || 0) > 0 || parseFloat(item.act_excedente_valor || 0) > 0
+            nombreColumnaMetrica = 'Excedente';
+            registrosFiltrados = baseLista.filter(item =>
+                obtenerExcedenteM(item) > 0 || obtenerExcedenteVal(item) > 0
             );
-            obtenerValorMétrica = (item) => {
-                const m = item.act_excedente || 0;
-                const val = parseFloat(item.act_excedente_valor || 0).toFixed(2);
+            obtenerValorMetrica = (item) => {
+                const m = obtenerExcedenteM(item);
+                const val = obtenerExcedenteVal(item).toFixed(2);
                 return `<span class="badge-excedente">${m} m ($${val})</span>`;
             };
             break;
 
         case 'pt_red':
             tituloTexto = 'Actividades con Puntos de Red';
-            nombreColumnaMétrica = 'Puntos de Red';
-            registrosFiltrados = (window.actividadesCargadas || []).filter(item =>
-                parseFloat(item.act_pred || item.act_pt_red || 0) > 0
-            );
-            obtenerValorMétrica = (item) => `<b>${item.act_pred || item.act_pt_red || 0}</b>`;
+            nombreColumnaMetrica = 'Puntos de Red';
+            registrosFiltrados = baseLista.filter(item => obtenerPtRed(item) > 0);
+            obtenerValorMetrica = (item) => `<b>${obtenerPtRed(item)}</b>`;
             break;
 
         case 'ac':
             tituloTexto = 'Actividades con AC Instalados';
-            nombreColumnaMétrica = 'AC Instalados';
-            registrosFiltrados = (window.actividadesCargadas || []).filter(item =>
-                parseFloat(item.act_ac || 0) > 0
-            );
-            obtenerValorMétrica = (item) => `<b>${item.act_ac || 0}</b>`;
+            nombreColumnaMetrica = 'AC Instalados';
+            registrosFiltrados = baseLista.filter(item => obtenerAc(item) > 0);
+            obtenerValorMetrica = (item) => `<b>${obtenerAc(item)}</b>`;
             break;
 
         case 'cobrados':
             tituloTexto = 'Actividades con Valores Cobrados';
-            nombreColumnaMétrica = 'Valores Cobrados';
-            registrosFiltrados = (window.actividadesCargadas || []).filter(item =>
-                parseFloat(item.act_valores_cobrados || 0) > 0
-            );
-            obtenerValorMétrica = (item) => {
-                const val = parseFloat(item.act_valores_cobrados || 0).toFixed(2);
+            nombreColumnaMetrica = 'Valores Cobrados';
+            registrosFiltrados = baseLista.filter(item => obtenerCobrado(item) > 0);
+            obtenerValorMetrica = (item) => {
+                const val = obtenerCobrado(item).toFixed(2);
                 return `<span class="badge-cobrado">$${val}</span>`;
             };
             break;
 
         case 'monto_total':
             tituloTexto = 'Actividades con Monto Total';
-            nombreColumnaMétrica = 'Monto Total';
-            registrosFiltrados = (window.actividadesCargadas || []).filter(item =>
-                parseFloat(item.act_total !== null && item.act_total !== undefined ? item.act_total : (item.act_valor || 0)) > 0
-            );
-            obtenerValorMétrica = (item) => {
-                const total = parseFloat(item.act_total !== null && item.act_total !== undefined ? item.act_total : (item.act_valor || 0)).toFixed(2);
-                return `<b>$${total}</b>`;
-            };
+            nombreColumnaMetrica = 'Monto Total';
+            registrosFiltrados = baseLista.filter(item => obtenerTotal(item) > 0);
+            obtenerValorMetrica = (item) => `<b>$${obtenerTotal(item).toFixed(2)}</b>`;
             break;
 
         case 'totales':
         default:
             tituloTexto = 'Todas las Actividades del Período';
-            nombreColumnaMétrica = 'Cantidad / Fibra';
-            registrosFiltrados = [...(window.actividadesCargadas || [])];
-            obtenerValorMétrica = (item) => `${item.act_cantidad || 1} act (${item.act_fibra || 0} m)`;
+            nombreColumnaMetrica = 'Cantidad / Fibra';
+            registrosFiltrados = [...baseLista];
+            obtenerValorMetrica = (item) => {
+                const cant = parseFloat(item.act_cantidad) || 1;
+                const fibra = parseFloat(item.act_fibra) || 0;
+                return `${cant} act (${fibra} m)`;
+            };
             break;
     }
 
-    if (titulo) titulo.textContent = `${tituloTexto} (${registrosFiltrados.length})`;
+    if (titulo) {
+        if (tipoMetrica === 'totales' || !tipoMetrica) {
+            const totalAct = registrosFiltrados.reduce(
+                (acc, item) => acc + (parseFloat(item.act_cantidad) || 1),
+                0
+            );
+            titulo.textContent = totalAct !== registrosFiltrados.length
+                ? `${tituloTexto} (${registrosFiltrados.length} reg. / ${totalAct} act.)`
+                : `${tituloTexto} (${registrosFiltrados.length})`;
+        } else {
+            titulo.textContent = `${tituloTexto} (${registrosFiltrados.length})`;
+        }
+    }
 
     // 1. Construir únicamente las cabeceras necesarias
     thead.innerHTML = `
@@ -496,11 +595,11 @@ function abrirModalDetalle(tipoMetrica) {
             <th class="text-center">Fecha</th>
             <th>Cliente</th>
             <th class="text-center">Tipo</th>
-            <th class="text-center">${nombreColumnaMétrica}</th>
+            <th class="text-center">${nombreColumnaMetrica}</th>
         </tr>
     `;
 
-    // 2. Renderizar los datos limpios
+    // 2. Renderizar los datos limpios y sanitizados
     if (registrosFiltrados.length === 0) {
         tbody.innerHTML = '<tr><td colspan="4" class="text-center">No hay registros que coincidan con esta métrica.</td></tr>';
     } else {
@@ -513,12 +612,15 @@ function abrirModalDetalle(tipoMetrica) {
                 ? getBadgeClass(item.act_tipo)
                 : 'badge-default';
 
+            const clienteLimpio = escaparHTML(item.act_cliente || 'N/A');
+            const tipoLimpio = escaparHTML(item.act_tipo || 'GENERAL');
+
             return `
                 <tr>
-                    <td class="text-center">${fechaFormateada}</td>
-                    <td><b>${item.act_cliente || 'N/A'}</b></td>
-                    <td class="text-center"><span class="badge-tipo ${claseBadge}">${item.act_tipo || 'GENERAL'}</span></td>
-                    <td class="text-center">${obtenerValorMétrica(item)}</td>
+                    <td class="text-center">${escaparHTML(fechaFormateada)}</td>
+                    <td>${clienteLimpio}</td>
+                    <td class="text-center"><span class="badge-tipo ${claseBadge}">${tipoLimpio}</span></td>
+                    <td class="text-center">${obtenerValorMetrica(item)}</td>
                 </tr>
             `;
         }).join('');
@@ -597,7 +699,7 @@ function verDetalleActividad(idActividad) {
             </div>`;
     }
 
-container.innerHTML = `
+    container.innerHTML = `
         <div class="detail-grid">
             <div class="detail-item">
                 <span class="detail-label">Fecha</span>

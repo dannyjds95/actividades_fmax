@@ -157,7 +157,7 @@
 
 .filter-grid {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr)); /* Antes era 5 */
     gap: 14px;
     width: 100%;
     align-items: end;
