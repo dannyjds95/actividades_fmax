@@ -14,18 +14,18 @@
     <meta name="theme-color" content="#2563eb">
 
     <!-- Registro del Service Worker -->
-<link rel="icon" type="image/png" href="/actividades_fmax/image/logo.png">
-<link rel="apple-touch-icon" href="/actividades_fmax/image/logo.png">
-<link rel="manifest" href="/actividades_fmax/manifest.json">
-<meta name="theme-color" content="#2563eb">
+    <link rel="icon" type="image/png" href="/actividades_fmax/image/logo.png">
+    <link rel="apple-touch-icon" href="/actividades_fmax/image/logo.png">
+    <link rel="manifest" href="/actividades_fmax/manifest.json">
+    <meta name="theme-color" content="#2563eb">
 
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/actividades_fmax/sw.js', { scope: '/actividades_fmax/' });
-    });
-  }
-</script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/actividades_fmax/sw.js', { scope: '/actividades_fmax/' });
+            });
+        }
+    </script>
 </head>
 
 <body>
@@ -47,6 +47,10 @@
                 <a href="actividades.html" class="nav-item">
                     <span class="nav-icon">📋</span>
                     <span class="nav-label">Actividades</span>
+                </a>
+                <a href="gestion_ont.html" class="nav-item">
+                    <span class="nav-icon">🌐</span>
+                    <span class="nav-label">Gestión ONT</span>
                 </a>
 
                 <a href="#" class="nav-item">
