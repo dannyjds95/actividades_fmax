@@ -9,65 +9,52 @@
     box-sizing: border-box;
 }
 
-/* Tarjeta de Filtros Superior */
 .filter-card,
-.table-card {
-    width: 100% !important;
-    max-width: 100% !important;
-    box-sizing: border-box !important;
-    margin-left: 0 !important;
-    margin-right: 0 !important;
+.table-card,
+.header-action-card,
+.summary-card {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
     background: #ffffff;
     border: 1px solid #e2e8f0;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
-}
-
-.filter-card {
     border-radius: 12px;
-    padding: 18px 20px;
-    margin-bottom: 20px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
 }
 
-.filter-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 12px;
-    align-items: end;
-}
-
-.filter-group {
+/* ===================================================
+   1. TARJETA SUPERIOR (PERÍODO Y BOTONES)
+   =================================================== */
+.header-action-card {
+    padding: 16px 20px;
+    margin-bottom: 16px;
     display: flex;
-    flex-direction: column;
-    gap: 5px;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
 }
 
-.filter-group label {
-    font-size: 11px;
-    font-weight: 700;
-    color: #475569;
-    text-transform: uppercase;
+.periodo-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
 }
 
-.form-control {
-    width: 100%;
-    padding: 8px 10px;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
+.label-periodo {
     font-size: 13px;
-    color: #0f172a;
-    background-color: #fff;
-    outline: none;
-    box-sizing: border-box;
+    font-weight: 700;
+    color: #334155;
+    white-space: nowrap;
 }
 
-
-.form-control:focus {
-    border-color: #2563eb;
-    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+.select-periodo {
+    min-width: 240px;
 }
 
-.button-group {
-    min-width: 160px;
+.action-buttons-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
 }
 
 .btn-primary {
@@ -88,11 +75,213 @@
     background-color: #1d4ed8;
 }
 
+.btn-secondary {
+    background-color: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    padding: 9px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.btn-secondary:hover {
+    background-color: #e2e8f0;
+    color: #0f172a;
+}
+
+/* Barra superior y botones de reporte */
+.top-navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 24px;
+    background-color: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.btn-report {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
+}
+
+.btn-pdf {
+    background-color: #fef2f2;
+    color: #dc2626;
+    border-color: #fecaca;
+}
+
+.btn-pdf:hover {
+    background-color: #dc2626;
+    color: #ffffff;
+    border-color: #dc2626;
+}
+
+.btn-excel {
+    background-color: #f0fdf4;
+    color: #16a34a;
+    border-color: #bbf7d0;
+}
+
+.btn-excel:hover {
+    background-color: #16a34a;
+    color: #ffffff;
+    border-color: #16a34a;
+}
+
 /* ===================================================
-   TABLA Y CONTENEDOR DE DATOS
+   2. TARJETA DE FILTROS
+   =================================================== */
+.filter-card {
+    background: #ebebeb;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+}
+
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+    align-items: end;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+}
+
+.filter-group label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    height: 14px;
+    line-height: 14px;
+}
+
+.button-group {
+    min-width: 160px;
+}
+
+.form-control,
+input.form-control,
+select.form-control {
+    width: 100% !important;
+    height: 42px !important;
+    padding: 0 12px !important;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #0f172a;
+    background-color: #ffffff;
+    box-sizing: border-box !important;
+    outline: none;
+    font-family: inherit;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+}
+
+select.form-control {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 16px;
+    padding-right: 36px !important;
+}
+
+.form-control:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+/* ===================================================
+   3. TARJETA DE RESUMEN / TOTALES FILTRADOS
+   =================================================== */
+.summary-card {
+    background: #f3f3f3;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+}
+
+.summary-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+    padding: 12px 14px;
+    background: #f8fafc;
+    border: 1px solid #f1f5f9;
+    border-radius: 8px;
+    transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.summary-item:hover {
+    background-color: #f1f5f9;
+}
+
+.summary-item.clickable {
+    cursor: pointer;
+    user-select: none;
+}
+
+.summary-item.clickable:hover {
+    border-color: #2563eb;
+    background-color: #eff6ff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
+}
+
+.summary-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.summary-value {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.summary-value.val-blue { color: #2563eb; }
+.summary-value.val-green { color: #16a34a; }
+
+/* ===================================================
+   4. TABLA Y CONTENEDOR DE DATOS
    =================================================== */
 .table-card {
-    border-radius: 12px;
     padding: 22px;
 }
 
@@ -124,7 +313,7 @@
     overflow-x: auto;
     border-radius: 8px;
     border: 1px solid #e2e8f0;
-    -webkit-overflow-scrolling: touch; /* Scroll fluido en dispositivos móviles */
+    -webkit-overflow-scrolling: touch;
 }
 
 .data-table {
@@ -135,7 +324,6 @@
     white-space: nowrap;
 }
 
-/* Estilos para encabezados th que faltaban */
 .data-table th {
     background-color: #f8fafc;
     color: #64748b;
@@ -161,9 +349,7 @@
     background-color: #f8fafc;
 }
 
-/* ===================================================
-   ALINEACIÓN Y FORMATO DE COLUMNAS
-   =================================================== */
+/* Alineación y badges */
 .text-left   { text-align: left; }
 .text-center { text-align: center; }
 .text-right  { text-align: right; }
@@ -173,10 +359,10 @@
     max-width: 300px;
     white-space: normal;
     word-break: break-word;
-    font-weight: 400;    /* 👈 Cambiado de 600 a 400 (o 'normal') para quitar la negrita */
-    font-size: 12px;     /* 👈 Agregado para hacer el texto más pequeño */
+    font-weight: 400;
+    font-size: 12px;
     color: #0f172a;
-    line-height: 1.3;    /* 👈 Ligero ajuste para que el interlineado se adapte al tamaño */
+    line-height: 1.3;
 }
 
 .col-fecha {
@@ -193,12 +379,12 @@
     font-weight: 700;
     letter-spacing: 0.3px;
 }
+
 .badge-instalacion { background-color: #e0f2fe; color: #0369a1; }
 .badge-traslado    { background-color: #fef3c7; color: #b45309; }
 .badge-visita      { background-color: #dcfce7; color: #15803d; }
 .badge-default     { background-color: #f1f5f9; color: #475569; }
 
-/* Destacado de Valores Cobrados */
 .badge-cobrado {
     background-color: #dcfce7;
     color: #15803d;
@@ -208,11 +394,21 @@
     display: inline-block;
 }
 
-.val-zero {
-    color: #94a3b8;
+.badge-excedente {
+    background-color: #dbeafe;
+    color: #1e40af;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    display: inline-block;
 }
 
-/* Botones de Acción Estilizados */
+.val-zero {
+    color: #94a3b8;
+    font-weight: 500;
+}
+
+/* Botones de acción en tabla */
 .action-buttons {
     display: flex;
     justify-content: center;
@@ -237,190 +433,223 @@
 .btn-delete { background-color: #d2d5da; color: #dc2626; }
 .btn-delete:hover { background-color: #dc2626; color: #ffffff; }
 
-/* ===================================================
-   ADAPTACIÓN RESPONSIVA (TABLETS Y CELULARES)
-   =================================================== */
+.btn-action.btn-view {
+    background-color: #f1f5f9;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    padding: 4px 8px;
+    font-size: 13px;
+}
 
-/* Tablets (pantallas menores a 1024px) */
+.btn-action.btn-view:hover {
+    background-color: #2563eb;
+    color: #ffffff;
+    border-color: #2563eb;
+    transform: translateY(-1px);
+}
+
+/* ===================================================
+   5. MODALES / POP-UPS (LIMPIOS Y SIN SCROLL EXTRA)
+   =================================================== */
+.modal-overlay {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    background-color: rgba(15, 23, 42, 0.6) !important;
+    backdrop-filter: blur(4px);
+    display: none !important;
+    align-items: center;
+    justify-content: center;
+    z-index: 99999 !important;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.modal-overlay.active {
+    display: flex !important;
+}
+
+.modal-content {
+    background: #ffffff !important;
+    border-radius: 12px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25), 0 10px 10px -5px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    animation: modalPopIn 0.2s ease-out;
+}
+
+.modal-content.modal-lg {
+    max-width: 850px;
+    width: 95%;
+}
+
+.modal-content.modal-md,
+#modal_ver_actividad .modal-content {
+    max-width: 580px;
+    width: 92%;
+}
+
+@keyframes modalPopIn {
+    from { opacity: 0; transform: scale(0.95) translateY(-10px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    border-bottom: 1px solid #f1f5f9;
+    background-color: #ffffff !important;
+}
+
+.modal-header h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+/* Botón X moderno y limpio (coincide con class="btn-close") */
+.btn-close {
+    background: transparent;
+    border: none;
+    font-size: 24px;
+    line-height: 1;
+    color: #64748b;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-close:hover {
+    background-color: #f1f5f9;
+    color: #0f172a;
+}
+
+.modal-body {
+    padding: 16px 20px;
+    overflow-y: auto;
+    max-height: 72vh;
+    background-color: #ffffff !important;
+}
+
+.modal-body::-webkit-scrollbar {
+    width: 6px;
+}
+
+.modal-body::-webkit-scrollbar-track {
+    background: #f8fafc;
+}
+
+.modal-body::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding: 12px 20px;
+    background-color: #ffffff !important;
+    border-top: 1px solid #f1f5f9;
+}
+
+.modal-content table td:nth-child(2) {
+    font-size: 11px !important;
+    font-weight: 400 !important;
+    color: #334155;
+}
+
+/* Grilla interna de Detalles (coincide con class="detail-grid") */
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+
+.col-span-2 {
+    grid-column: span 2;
+}
+
+.detail-item {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 9px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.detail-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.detail-value {
+    font-size: 12.5px;
+    color: #0f172a;
+}
+
+.detail-value.strong {
+    font-weight: 500;
+}
+
+.detail-item.highlight-blue {
+    background-color: #eff6ff;
+    border-color: #bfdbfe;
+}
+
+.detail-item.highlight-green {
+    background-color: #f0fdf4;
+    border-color: #bbf7d0;
+}
+
+.text-blue  { color: #2563eb; }
+.text-green { color: #16a34a; }
+
+.price-tag {
+    font-size: 18px;
+    font-weight: 800;
+    color: #1e40af;
+}
+
+.detail-box {
+    background: #ffffff;
+}
+
+.detail-text {
+    margin: 2px 0 0 0;
+    font-size: 13px;
+    color: #334155;
+    white-space: pre-line;
+}
+
+/* ===================================================
+   6. ADAPTACIÓN RESPONSIVA (TABLETS Y CELULARES)
+   =================================================== */
 @media (max-width: 1024px) {
     .main-content {
         padding: 16px;
     }
 
-    .filter-grid {
+    .filter-grid,
+    .summary-grid {
         grid-template-columns: repeat(3, 1fr);
     }
 
     .button-group {
         grid-column: span 3;
-    }
-}
-
-/* Celulares grandes (pantallas menores a 768px) */
-@media (max-width: 768px) {
-    .filter-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    .button-group {
-        grid-column: span 2;
-    }
-
-    .table-card {
-        padding: 16px;
-    }
-
-    .data-table th, 
-    .data-table td {
-        padding: 10px 12px;
-        font-size: 13px;
-    }
-}
-
-/* ===================================================
-   1. TARJETA SUPERIOR (PERÍODO Y BOTONES)
-   =================================================== */
-.header-action-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 16px 20px;
-    margin-bottom: 16px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
-    width: 100%;
-    box-sizing: border-box;
-}
-
-.periodo-container {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.label-periodo {
-    font-size: 13px;
-    font-weight: 700;
-    color: #334155;
-    white-space: nowrap;
-}
-
-.select-periodo {
-    min-width: 240px;
-}
-
-.action-buttons-group {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-/* Estilo para el botón secundario (Vaciar Filtros) */
-.btn-secondary {
-    background-color: #f1f5f9;
-    color: #475569;
-    border: 1px solid #cbd5e1;
-    padding: 9px 14px;
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    white-space: nowrap;
-}
-
-.btn-secondary:hover {
-    background-color: #e2e8f0;
-    color: #0f172a;
-}
-
-/* ===================================================
-   2. TARJETA INFERIOR (GRILLA DE FILTROS)
-   =================================================== */
-.filter-card {
-    background: #ebebeb;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 18px 20px;
-    margin-bottom: 20px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
-    width: 100%;
-    box-sizing: border-box;
-}
-
-/* 1. Grilla de 5 columnas idénticas en ancho */
-.filter-grid {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr)); /* minmax(0, 1fr) fuerza ancho 100% equitativo */
-    gap: 14px;
-    width: 100%;
-    align-items: end;
-}
-
-.filter-group {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    width: 100%;
-}
-
-/* Fijar altura de la etiqueta para alineación horizontal perfecta */
-.filter-group label {
-    font-size: 11px;
-    font-weight: 700;
-    color: #475569;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    height: 14px;
-    line-height: 14px;
-}
-
-
-/* 2. Normalización de alto y estilo para todos los controles */
-.form-control,
-input.form-control,
-select.form-control {
-    width: 100% !important;
-    height: 42px !important;        /* Altura idéntica fija */
-    min-height: 42px !important;
-    max-height: 42px !important;
-    padding: 0 12px !important;     /* Relleno interno parejo */
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    font-size: 13px;
-    color: #0f172a;
-    background-color: #ffffff;
-    box-sizing: border-box !important;
-    outline: none;
-    font-family: inherit;
-    -webkit-appearance: none;      /* Elimina diferencias de renderizado entre navegadores */
-    -moz-appearance: none;
-    appearance: none;
-}
-
-/* Flecha personalizada para los <select> (Tipo y Cobradas) */
-select.form-control {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 12px center;
-    background-size: 16px;
-    padding-right: 36px !important; /* Espacio para no encimar texto con la flecha */
-}
-
-/* Enfoque al hacer clic o tab */
-.form-control:focus {
-    border-color: #2563eb;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
-}
-/* ===================================================
-   RESPONSIVE DESIGN (TABLETS Y MÓVILES)
-   =================================================== */
-@media (max-width: 1024px) {
-    .filter-grid {
-        grid-template-columns: repeat(3, 1fr);
     }
 }
 
@@ -452,108 +681,19 @@ select.form-control {
     .filter-grid {
         grid-template-columns: repeat(2, 1fr);
     }
-}
 
-@media (max-width: 480px) {
-    .filter-grid {
-        grid-template-columns: 1fr;
+    .button-group {
+        grid-column: span 2;
     }
-}
 
-/* ===================================================
-   ESTILOS PARA V. COBRADOS
-   =================================================== */
+    .table-card {
+        padding: 16px;
+    }
 
-/* Destacado verde suave cuando hay un cobro registrado (> $0) */
-.badge-cobrado {
-    background-color: #dcfce7;
-    color: #15803d;
-    font-weight: 700;
-    padding: 4px 10px;
-    border-radius: 6px;
-    display: inline-block;
-}
-
-/* Color neutro claro cuando no se ha cobrado ($0.00) */
-.val-zero {
-    color: #94a3b8;
-    font-weight: 500;
-}
-
-/* ===================================================
-   ESTILOS PARA EXCEDENTES (> $0)
-   =================================================== */
-
-/* Destacado azul suave cuando hay costo de excedente */
-.badge-excedente {
-    background-color: #dbeafe;
-    color: #1e40af;
-    font-weight: 700;
-    padding: 3px 8px;
-    border-radius: 6px;
-    display: inline-block;
-}
-
-/* ===================================================
-   TARJETA DE RESUMEN / TOTALES FILTRADOS
-   =================================================== */
-.summary-card {
-    background: #f3f3f3;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 16px 20px;
-    margin-bottom: 20px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
-    width: 100%;
-    box-sizing: border-box;
-}
-
-.summary-grid {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 12px;
-}
-
-.summary-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;     /* Centra las etiquetas y valores horizontalmente */
-    justify-content: center; /* Centra el contenido verticalmente */
-    text-align: center;      /* Asegura la alineación de texto para etiquetas largas */
-    gap: 6px;
-    padding: 12px 14px;
-    background: #f8fafc;
-    border: 1px solid #f1f5f9;
-    border-radius: 8px;
-    transition: transform 0.15s ease;
-}
-
-.summary-item:hover {
-    background-color: #f1f5f9;
-}
-
-.summary-label {
-    font-size: 10.5px;
-    font-weight: 700;
-    color: #64748b;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.summary-value {
-    font-size: 15px;
-    font-weight: 700;
-    color: #0f172a;
-}
-
-/* Colores de acento */
-.summary-value.val-blue { color: #2563eb; }
-.summary-value.val-green { color: #16a34a; }
-
-/* Adaptabilidad para tablets y celulares */
-@media (max-width: 1024px) {
-    .summary-grid {
-        grid-template-columns: repeat(3, 1fr);
+    .data-table th,
+    .data-table td {
+        padding: 10px 12px;
+        font-size: 13px;
     }
 }
 
@@ -563,321 +703,13 @@ select.form-control {
     }
 }
 
-/* ===================================================
-   TARJETAS CLIQUEABLES Y MODAL ANCHO DE DETALLES
-   =================================================== */
-.summary-item.clickable {
-    cursor: pointer;
-    position: relative;
-    user-select: none;
-}
-
-.summary-item.clickable:hover {
-    border-color: #2563eb;
-    background-color: #eff6ff;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
-}
-
-/* Modal ampliado para acomodar la tabla */
-.modal-content.modal-lg {
-    max-width: 850px;
-    width: 95%;
-}
-
-/* ===================================================
-   ESTILOS OBLIGATORIOS PARA EL POP-UP / MODAL
-   =================================================== */
-
-/* Capa de fondo fija e invisible por defecto */
-.modal-overlay {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 100vw !important;
-    height: 100vh !important;
-    background-color: rgba(15, 23, 42, 0.6) !important; /* Fondo oscuro translúcido */
-    backdrop-filter: blur(4px);
-    display: none !important; /* Oculto por defecto */
-    align-items: center;
-    justify-content: center;
-    z-index: 99999 !important; /* Por encima de cualquier elemento */
-    padding: 20px;
-    box-sizing: border-box;
-}
-
-/* Estado activo cuando se presiona una tarjeta */
-.modal-overlay.active {
-    display: flex !important;
-}
-
-/* Caja del Pop-up */
-.modal-content.modal-lg {
-    background: #ffffff !important;
-    border-radius: 12px;
-    max-width: 850px;
-    width: 100%;
-    max-height: 85vh;
-    display: flex;
-    flex-direction: column;
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25), 0 10px 10px -5px rgba(0, 0, 0, 0.1);
-    overflow: hidden;
-    animation: modalPopIn 0.2s ease-out;
-}
-
-@keyframes modalPopIn {
-    from {
-        opacity: 0;
-        transform: scale(0.95) translateY(-10px);
+@media (max-width: 480px) {
+    .filter-grid,
+    .detail-grid {
+        grid-template-columns: 1fr;
     }
-    to {
-        opacity: 1;
-        transform: scale(1) translateY(0);
+
+    .col-span-2 {
+        grid-column: span 1;
     }
-}
-
-/* Ajuste de texto de cliente dentro de las tablas de los modales/pop-ups */
-.modal-content table td:nth-child(2) {
-    font-size: 11px !important;    /* 👈 Reduce el tamaño de la letra */
-    font-weight: 400 !important;   /* 👈 Cambia de negrita (600/bold) a normal */
-    color: #334155;                /* 👈 Tono oscuro legible pero suave */
-}
-
-/* Cabecera y cuerpo del modal */
-.modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 12px 20px;
-    border-bottom: 1px solid #e2e8f0;
-    background: #ffffff;
-}
-
-.modal-header h3 {
-    margin: 0;
-    font-size: 12px;
-    font-weight: 400;
-    color: #0f172a;
-}
-
-.modal-body {
-    padding: 20px;
-    overflow-y: auto;
-    max-height: 60vh;
-}
-
-.modal-footer {
-    display: flex;
-    justify-content: flex-end;
-    padding: 12px 20px;
-    background: #f8fafc;
-    border-top: 1px solid #e2e8f0;
-}
-
-/* ===================================================
-   BOTÓN VER DETALLE & MODAL DE FICHA TÉCNICA
-   =================================================== */
-
-/* Botón Lupa */
-.btn-action.btn-view {
-    background-color: #f1f5f9;
-    color: #334155;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    padding: 4px 8px;
-    font-size: 13px;
-    cursor: pointer;
-    transition: all 0.15s ease;
-}
-
-.btn-action.btn-view:hover {
-    background-color: #2563eb;
-    color: #ffffff;
-    border-color: #2563eb;
-    transform: translateY(-1px);
-}
-
-/* Modal Mediano */
-.modal-content.modal-md {
-    max-width: 580px;
-    width: 92%;
-}
-
-/* Grilla de Detalles */
-.detail-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-}
-
-.col-span-2 {
-    grid-column: span 2;
-}
-
-.detail-item {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 10px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.detail-label {
-    font-size: 11px;
-    font-weight: 700;
-    color: #64748b;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.detail-value {
-    font-size: 12px;
-    color: #0f172a;
-}
-
-.detail-value.strong {
-    font-size: 12px;
-    font-weight: 400;
-}
-
-.detail-item.highlight-blue {
-    background-color: #eff6ff;
-    border-color: #bfdbfe;
-}
-
-.detail-item.highlight-green {
-    background-color: #f0fdf4;
-    border-color: #bbf7d0;
-}
-
-.text-blue { color: #2563eb; }
-.text-green { color: #16a34a; }
-
-.price-tag {
-    font-size: 18px;
-    font-weight: 800;
-    color: #1e40af;
-}
-
-.detail-box {
-    background: #ffffff;
-}
-
-.detail-text {
-    margin: 4px 0 0 0;
-    font-size: 13.5px;
-    color: #334155;
-    white-space: pre-line;
-}
-
-/* ===================================================
-   MODAL DE DETALLES TOTALMENTE BLANCO
-   =================================================== */
-
-/* Caja contenedora principal */
-#modal_ver_actividad .modal-content,
-.modal-content.modal-md {
-    background-color: #ffffff !important;
-    background: #ffffff !important;
-    border-radius: 12px;
-    max-width: 580px;
-    width: 92%;
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25), 0 10px 10px -5px rgba(0, 0, 0, 0.1);
-    overflow: hidden; /* Mantiene bordes redondeados limpios */
-    border: 1px solid #e2e8f0;
-}
-
-/* Cabecera blanca */
-#modal_ver_actividad .modal-header {
-    background-color: #ffffff !important;
-    border-bottom: 1px solid #f1f5f9;
-    padding: 16px 20px;
-}
-
-/* Cuerpo sólido blanco (elimina la transparencia de fondo) */
-#modal_ver_actividad .modal-body {
-    background-color: #ffffff !important;
-    padding: 20px;
-    max-height: 70vh;
-    overflow-y: auto;
-}
-
-/* Pie de ventana blanco */
-#modal_ver_actividad .modal-footer {
-    background-color: #ffffff !important;
-    border-top: 1px solid #f1f5f9;
-    padding: 14px 20px;
-}
-
-/* Estilo estilizado para la barra de desplazamiento interna */
-#modal_ver_actividad .modal-body::-webkit-scrollbar {
-    width: 6px;
-}
-
-#modal_ver_actividad .modal-body::-webkit-scrollbar-track {
-    background: #f8fafc;
-}
-
-#modal_ver_actividad .modal-body::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 4px;
-}
-
-/* Estructura de la barra superior */
-.top-navbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 12px 24px;
-    background-color: #ffffff;
-    border-bottom: 1px solid #e2e8f0;
-}
-
-/* Contenedor derecho de botones */
-.header-actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-/* Estilo base de los botones */
-.btn-report {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 16px;
-    font-size: 13px;
-    font-weight: 500;
-    border-radius: 8px;
-    border: 1px solid transparent;
-    cursor: pointer;
-    transition: all 0.2s ease-in-out;
-}
-
-/* Botón PDF (Tono Rojo) */
-.btn-pdf {
-    background-color: #fef2f2;
-    color: #dc2626;
-    border-color: #fecaca;
-}
-
-.btn-pdf:hover {
-    background-color: #dc2626;
-    color: #ffffff;
-    border-color: #dc2626;
-}
-
-/* Botón Excel (Tono Verde) */
-.btn-excel {
-    background-color: #f0fdf4;
-    color: #16a34a;
-    border-color: #bbf7d0;
-}
-
-.btn-excel:hover {
-    background-color: #16a34a;
-    color: #ffffff;
-    border-color: #16a34a;
 }

@@ -597,7 +597,7 @@ function verDetalleActividad(idActividad) {
             </div>`;
     }
 
-    container.innerHTML = `
+container.innerHTML = `
         <div class="detail-grid">
             <div class="detail-item">
                 <span class="detail-label">Fecha</span>
@@ -607,34 +607,24 @@ function verDetalleActividad(idActividad) {
                 <span class="detail-label">Cuadrilla</span>
                 <span class="detail-value"><b>${cuadrillaNombre}</b></span>
             </div>
+
             <div class="detail-item col-span-2">
                 <span class="detail-label">Cliente</span>
                 <span class="detail-value strong">${item.act_cliente || 'N/A'}</span>
             </div>
 
-                        <div class="detail-item">
+            <div class="detail-item">
                 <span class="detail-label">Tipo</span>
                 <span class="detail-value"><span class="badge-tipo ${claseBadge}">${item.act_tipo || 'GENERAL'}</span></span>
             </div>
-
             <div class="detail-item">
                 <span class="detail-label">Forma</span>
                 <span class="detail-value">${item.act_forma || 'NORMAL'}</span>
             </div>
 
-
-                        <div class="detail-item">
-                <span class="detail-label">Sector</span>
-                <span class="detail-value">${item.act_sector || 'N/A'}</span>
-            </div>
-            <div class="detail-item">
+            <div class="detail-item col-span-2">
                 <span class="detail-label">Cantidad Fibra</span>
                 <span class="detail-value">${item.act_fibra || 0} m</span>
-            </div>
-
-            <div class="detail-item highlight-blue col-span-2">
-                <span class="detail-label">Valor Actividad</span>
-                <span class="detail-value price-tag">$${totalMonto.toFixed(2)}</span>
             </div>
 
             ${camposOpcionalesHTML}
@@ -644,6 +634,11 @@ function verDetalleActividad(idActividad) {
                 <span class="detail-label">Detalle / Observaciones</span>
                 <p class="detail-text">${item.act_detalle}</p>
             </div>` : ''}
+
+            <div class="detail-item highlight-blue col-span-2">
+                <span class="detail-label">Valor Actividad</span>
+                <span class="detail-value price-tag">$${totalMonto.toFixed(2)}</span>
+            </div>
         </div>
     `;
 
