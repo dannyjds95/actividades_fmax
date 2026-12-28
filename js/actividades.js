@@ -887,7 +887,7 @@ function generarReportePDF() {
     const fechaHasta = document.getElementById('fecha_hasta')?.value || '---';
 
     const filtroCuadrillaEl = document.getElementById('filtro_cuadrilla');
-    const cuadVal = filtroCuadrillaEl ? filtroCuadrillaEl.value : '';
+    const cuadVal = (filtroCuadrillaEl ? filtroCuadrillaEl.value : '').trim();
     const esTodasCuadrillas = !cuadVal || cuadVal.toUpperCase() === 'TODAS';
     const cuadrillaTexto = esTodasCuadrillas
         ? 'TODAS'
@@ -912,14 +912,17 @@ function generarReportePDF() {
     };
 
     // Etiquetas de otros filtros activos (solo si aplican)
-    const tipoFiltro = document.getElementById('filter_tipo')?.value || '';
+    const tipoFiltro = (document.getElementById('filter_tipo')?.value || '').trim();
     const clienteFiltro = (document.getElementById('filter_cliente')?.value || '').trim();
-    const cobradasFiltro = (document.getElementById('filter_cobradas')?.value || '').toLowerCase();
+    const cobradasFiltro = (document.getElementById('filter_cobradas')?.value || '').trim().toLowerCase();
     const filtrosExtra = [];
     if (tipoFiltro && tipoFiltro.toUpperCase() !== 'TODOS') filtrosExtra.push(`Tipo: ${tipoFiltro}`);
     if (clienteFiltro) filtrosExtra.push(`Cliente: "${clienteFiltro}"`);
     if (cobradasFiltro === 'si') filtrosExtra.push('Solo cobradas');
     if (cobradasFiltro === 'no') filtrosExtra.push('Solo no cobradas');
+
+    // Helper para evitar decimales flotantes en metros (ej. 74.000000001 -> 74)
+    const fmtNum = (n) => Number(Number(n || 0).toFixed(2));
 
     // 2. Construir filas y calcular KPIs reales desde window.actividadesCargadas
     let totalActividades = 0;
@@ -957,15 +960,15 @@ function generarReportePDF() {
         sumaMontoTotal += total;
         sumaValoresCobrados += cobrado;
 
-        const fila = [
+        return [
             fecha,
             ...(esTodasCuadrillas ? [resolverCuadrilla(item)] : []),
             item.act_cliente || 'N/A',
             item.act_tipo || 'GENERAL',
             item.act_forma || 'NORMAL',
-            `${fibra} m`,
+            `${fmtNum(fibra)} m`,
             {
-                content: `${excM} m ($${excVal.toFixed(2)})`,
+                content: `${fmtNum(excM)} m ($${excVal.toFixed(2)})`,
                 styles: excVal > 0 ? { textColor: [30, 64, 175], fontStyle: 'bold' } : { textColor: [100, 116, 139] }
             },
             String(ptRed),
@@ -976,8 +979,6 @@ function generarReportePDF() {
                 styles: cobrado > 0 ? { textColor: [21, 128, 61], fontStyle: 'bold' } : { textColor: [100, 116, 139] }
             }
         ];
-
-        return fila;
     });
 
     // 3. ENCABEZADO CORPORATIVO (Banner + línea de acento azul)
@@ -995,28 +996,34 @@ function generarReportePDF() {
     doc.setFont('helvetica', 'normal');
     doc.text('SISTEMA DE GESTIÓN TÉCNICA - FMAX', 283, 12.5, { align: 'right' });
 
-    // Metadatos (fila 1 y 2)
-    doc.setTextColor(51, 65, 85);
+    // Metadatos: 3 líneas apiladas a la izquierda + Fecha de Emisión a la derecha
+    doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
+    doc.setTextColor(51, 65, 85);
     const fechaImpresion = new Date().toLocaleString('es-EC');
 
+    // Línea 1
     doc.text(`Generado por: ${usuarioNombre}`, 14, 29.5);
     doc.text(`Fecha de Emisión: ${fechaImpresion}`, 283, 29.5, { align: 'right' });
 
-    doc.text(`Período: ${fechaDesde} al ${fechaHasta}`, 14, 34.5);
-
-    // Mostrar cuadrilla destacada a la derecha
+    // Línea 2 (debajo de Generado por)
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(esTodasCuadrillas ? 51 : 30, esTodasCuadrillas ? 65 : 64, esTodasCuadrillas ? 85 : 175);
-    doc.text(`Cuadrilla: ${cuadrillaTexto}`, 283, 34.5, { align: 'right' });
+    doc.text(`Cuadrilla: ${cuadrillaTexto}`, 14, 34.5);
 
-    let kpiY = 39;
+    // Línea 3 (debajo de Cuadrilla)
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(51, 65, 85);
+    doc.text(`Período: ${fechaDesde} al ${fechaHasta}`, 14, 39.5);
+
+    // Posición dinámica de las tarjetas KPI (sin solaparse con las 3 líneas)
+    let kpiY = 44;
     if (filtrosExtra.length > 0) {
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(8);
         doc.setTextColor(100, 116, 139);
-        doc.text(`Filtros aplicados: ${filtrosExtra.join('  |  ')}`, 14, 39);
-        kpiY = 42.5;
+        doc.text(`Filtros aplicados: ${filtrosExtra.join('  |  ')}`, 14, 44.5);
+        kpiY = 48.5;
     }
 
     // 4. TARJETAS DE RESUMEN DISTRIBUIDAS AL 100% DEL ANCHO (269 mm)
@@ -1034,7 +1041,7 @@ function generarReportePDF() {
         { label: 'MONTO TOTAL', val: `$${sumaMontoTotal.toFixed(2)}`, color: [37, 99, 235] },
         {
             label: 'EXCEDENTE FIBRA',
-            val: `${sumaExcedenteMetros} m ($${sumaExcedenteValor.toFixed(2)})`,
+            val: `${fmtNum(sumaExcedenteMetros)} m ($${sumaExcedenteValor.toFixed(2)})`,
             color: sumaExcedenteValor > 0 ? [30, 64, 175] : [15, 23, 42]
         },
         { label: 'PUNTOS DE RED', val: String(sumaPuntosRed), color: [15, 23, 42] },
@@ -1096,8 +1103,8 @@ function generarReportePDF() {
 
     const tableFoot = [[
         { content: 'TOTALES', colSpan: esTodasCuadrillas ? 5 : 4, styles: { halign: 'right' } },
-        `${sumaFibra} m`,
-        `${sumaExcedenteMetros} m ($${sumaExcedenteValor.toFixed(2)})`,
+        `${fmtNum(sumaFibra)} m`,
+        `${fmtNum(sumaExcedenteMetros)} m ($${sumaExcedenteValor.toFixed(2)})`,
         String(sumaPuntosRed),
         String(sumaEquiposAC),
         `$${sumaMontoTotal.toFixed(2)}`,
@@ -1150,8 +1157,8 @@ function generarReportePDF() {
                 if (colStyle && colStyle.halign) data.cell.styles.halign = colStyle.halign;
             }
         },
-        didDrawPage: function () {
-            const pageNum = doc.internal.getNumberOfPages();
+        didDrawPage: function (data) {
+            const pageNum = data.pageNumber || doc.internal.getNumberOfPages();
             doc.setDrawColor(226, 232, 240);
             doc.setLineWidth(0.2);
             doc.line(14, 197, 283, 197);
@@ -1159,7 +1166,7 @@ function generarReportePDF() {
             doc.setFont('helvetica', 'normal');
             doc.setFontSize(7.5);
             doc.setTextColor(148, 163, 184);
-            doc.text(`Documento generado automáticamente - FMAX | Cuadrilla: ${cuadrillaTexto}`, 14, 202);
+            doc.text(`Documento generado automáticamente | Cuadrilla: ${cuadrillaTexto}`, 14, 202);
             doc.text(`Página ${pageNum} de ${totalPagesExp}`, 283, 202, { align: 'right' });
         }
     });
