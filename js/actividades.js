@@ -183,6 +183,10 @@ async function cargarActividades() {
 
     if (!tbody) return;
 
+    // Evita que una respuesta lenta de un filtro anterior pise los resultados más recientes
+    cargarActividades._seq = (cargarActividades._seq || 0) + 1;
+    const solicitudActual = cargarActividades._seq;
+
     // 1. Obtener datos de sesión guardados en localStorage
     let userId = localStorage.getItem('user_id') || '';
     let userCargo = localStorage.getItem('user_cargo') || '';
@@ -198,44 +202,50 @@ async function cargarActividades() {
         }
     }
 
-    // 2. Obtener valores de los filtros de la interfaz (incluye cuadrilla)
+    // 2. Obtener y normalizar valores de los filtros (incluye cuadrilla)
     const inicio = document.getElementById('fecha_desde')?.value || '';
     const fin = document.getElementById('fecha_hasta')?.value || '';
-    const tipo = document.getElementById('filter_tipo')?.value || '';
+    const tipo = (document.getElementById('filter_tipo')?.value || '').trim();
     const cliente = (document.getElementById('filter_cliente')?.value || '').trim();
-    const cobradas = (document.getElementById('filter_cobradas')?.value || '').toLowerCase();
-    const cuadId = document.getElementById('filtro_cuadrilla')?.value || '';
+    const cobradas = (document.getElementById('filter_cobradas')?.value || '').trim().toLowerCase();
+    const cuadId = (document.getElementById('filtro_cuadrilla')?.value || '').trim();
 
-    tbody.innerHTML = '<tr><td colspan="11" class="text-center">Buscando registros...</td></tr>';
+    const tipoParam = tipo.toUpperCase() === 'TODOS' ? '' : tipo;
+    const cuadIdParam = cuadId.toUpperCase() === 'TODAS' ? '' : cuadId;
+    const cobradasParam = (cobradas === 'si' || cobradas === 'no') ? cobradas : '';
+
+    tbody.innerHTML = '<tr><td colspan="9" class="text-center">Buscando registros...</td></tr>';
 
     try {
-        // 3. Incluir filtros + sesión en los parámetros de la URL
+        // 3. Incluir filtros normalizados + sesión en los parámetros de la URL
         const queryParams = new URLSearchParams({
             inicio,
             fin,
-            tipo,
+            tipo: tipoParam,
             cliente,
-            cobradas,
-            cuad_id: cuadId,
+            cobradas: cobradasParam,
+            cuad_id: cuadIdParam,
             user_id: userId,
             user_cargo: userCargo
         });
 
         const res = await fetch(`${BASE_URL}/api/obtener-actividades?${queryParams}`);
+        if (solicitudActual !== cargarActividades._seq) return;
 
         if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
 
         const data = await res.json();
+        if (solicitudActual !== cargarActividades._seq) return;
 
         if (data.status === 'success' && Array.isArray(data.actividades)) {
             let lista = data.actividades;
 
             // Respaldo Frontend: asegurar que todos los filtros apliquen aunque la API no filtre alguno
-            if (cuadId !== '' && cuadId.toUpperCase() !== 'TODAS') {
+            if (cuadIdParam !== '') {
                 lista = lista.filter(item =>
                     item.cuad_id !== null &&
                     item.cuad_id !== undefined &&
-                    String(item.cuad_id) === String(cuadId)
+                    String(item.cuad_id) === String(cuadIdParam)
                 );
             }
 
@@ -246,19 +256,20 @@ async function cargarActividades() {
                 );
             }
 
-            if (tipo !== '' && tipo.toUpperCase() !== 'TODOS') {
+            if (tipoParam !== '') {
+                const tipoUpper = tipoParam.toUpperCase();
                 lista = lista.filter(item =>
-                    (item.act_tipo || '').toUpperCase() === tipo.toUpperCase()
+                    (item.act_tipo || '').toUpperCase() === tipoUpper
                 );
             }
 
-            if (cobradas === 'si') {
+            if (cobradasParam === 'si') {
                 lista = lista.filter(item => (parseFloat(item.act_valores_cobrados) || 0) > 0);
-            } else if (cobradas === 'no') {
+            } else if (cobradasParam === 'no') {
                 lista = lista.filter(item => (parseFloat(item.act_valores_cobrados) || 0) === 0);
             }
 
-            // Almacenar la lista activa para las tarjetas de métricas o exportación
+            // Mantiene los objetos completos (incluye act_forma y act_fibra) para modales y reportes
             window.actividadesCargadas = lista;
 
             if (txtTotal) {
@@ -266,7 +277,7 @@ async function cargarActividades() {
             }
 
             if (lista.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="11" class="text-center">No se encontraron registros para estos filtros.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="9" class="text-center">No se encontraron registros para estos filtros.</td></tr>';
                 actualizarResumenTotales(0, 0, 0, 0, 0, 0, 0);
                 return;
             }
@@ -280,9 +291,9 @@ async function cargarActividades() {
             let sumTotalMonto = 0;
             let sumValoresCobrados = 0;
 
-            // 4. Renderizar filas y realizar sumatorias
+            // 4. Renderizar las 9 filas visibles y calcular sumatorias
             tbody.innerHTML = lista.map(item => {
-                const idReg = item.id || item.act_id || 0;
+                const idReg = parseInt(item.id ?? item.act_id, 10) || 0;
 
                 const cantAct = parseFloat(item.act_cantidad) || 1;
                 const excMetros = parseFloat(item.act_excedente) || 0;
@@ -301,13 +312,11 @@ async function cargarActividades() {
                 const cobradoNum = parseFloat(item.act_valores_cobrados) || 0;
                 const valorCobradoFormatted = cobradoNum.toFixed(2);
 
-                // Sanitización de valores HTML
+                // Sanitización de valores HTML (consistente entre badge y data-tipo)
                 const detalleLimpio = escaparHTML(item.act_detalle || item.detalle || '');
                 const tipoTexto = item.act_tipo || 'GENERAL';
-                const tipoLimpio = escaparHTML(item.act_tipo || 'INSTALACION');
+                const tipoLimpio = escaparHTML(tipoTexto);
                 const clienteLimpio = escaparHTML(item.act_cliente || 'N/A');
-                const formaLimpia = escaparHTML(item.act_forma || 'NORMAL');
-                const fibraNum = parseFloat(item.act_fibra) || 0;
 
                 // Sumatorias acumuladas
                 sumActividades += cantAct;
@@ -328,11 +337,9 @@ async function cargarActividades() {
 
                 return `
     <tr data-cuad-id="${escaparHTML(item.cuad_id ?? '')}" data-detalle="${detalleLimpio}" data-cobrado="${valorCobradoFormatted}" data-tipo="${tipoLimpio}">
-        <td class="col-fecha text-center">${fechaFormateada}</td>
+        <td class="col-fecha text-center">${escaparHTML(fechaFormateada)}</td>
         <td class="col-cliente">${clienteLimpio}</td>
-        <td class="text-center"><span class="badge-tipo ${claseBadge}">${escaparHTML(tipoTexto)}</span></td>
-        <td class="text-center">${formaLimpia}</td>
-        <td class="text-center">${fibraNum} m</td>
+        <td class="text-center"><span class="badge-tipo ${claseBadge}">${tipoLimpio}</span></td>
         <td class="text-center">
             ${excMetros} m
             ${excedenteMonto > 0
@@ -372,14 +379,15 @@ async function cargarActividades() {
         } else {
             window.actividadesCargadas = [];
             if (txtTotal) txtTotal.textContent = '0 registros';
-            tbody.innerHTML = '<tr><td colspan="11" class="text-center">No se pudieron obtener los datos.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="9" class="text-center">No se pudieron obtener los datos.</td></tr>';
             actualizarResumenTotales(0, 0, 0, 0, 0, 0, 0);
         }
     } catch (err) {
+        if (solicitudActual !== cargarActividades._seq) return;
         window.actividadesCargadas = [];
         console.error('Error al cargar lista de actividades:', err);
         if (txtTotal) txtTotal.textContent = '0 registros';
-        tbody.innerHTML = '<tr><td colspan="11" class="text-center text-red">Error al conectar con la base de datos.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center text-red">Error al conectar con la base de datos.</td></tr>';
         actualizarResumenTotales(0, 0, 0, 0, 0, 0, 0);
     }
 }
