@@ -1,11 +1,17 @@
+// Regla compartida para el nombre de red Wi-Fi: letras, números, guión bajo (_) y espacios
+const REGEX_WIFI_NOMBRE = /^[a-zA-Z0-9_\s]+$/;
+
 // Función para verificar conectividad local y redirigir a ONT o IPlanet
 async function abrirOnt(url, boton) {
+    if (!boton) return;
+
     if (!navigator.onLine) {
         alert("No está conectado a la red");
         return;
     }
 
-    const textoOriginal = boton.innerText;
+    const textoOriginal = boton.dataset.textoOriginal || boton.innerText;
+    boton.dataset.textoOriginal = textoOriginal;
     boton.innerText = "Verificando...";
     boton.disabled = true;
 
@@ -19,12 +25,12 @@ async function abrirOnt(url, boton) {
             clearTimeout(timer);
             img.onload = null;
             img.onerror = null;
+            if (!ok) img.removeAttribute('src');
             if (ok) resolve();
             else reject("timeout");
         };
 
         const timer = setTimeout(() => {
-            img.src = "";
             finalizar(false);
         }, 2000);
 
@@ -70,6 +76,7 @@ async function copiarTextoPortapapeles(texto) {
     temp.style.left = '-9999px';
     document.body.appendChild(temp);
     temp.select();
+    temp.setSelectionRange(0, temp.value.length);
 
     let ok = false;
     try {
@@ -83,13 +90,16 @@ async function copiarTextoPortapapeles(texto) {
 
 // Función para copiar elementos secuencialmente al portapapeles
 async function copiarSecuencial(arrayIds, boton) {
+    if (!boton) return;
+
     const valores = arrayIds
         .map(id => document.getElementById(id)?.value.trim() || '')
         .filter(val => val !== '');
 
     if (valores.length === 0) return;
 
-    const textoOriginal = boton.innerText;
+    const textoOriginal = boton.dataset.textoOriginal || boton.innerText;
+    boton.dataset.textoOriginal = textoOriginal;
     boton.disabled = true;
 
     try {
@@ -105,9 +115,11 @@ async function copiarSecuencial(arrayIds, boton) {
         if (todosOk) {
             boton.innerText = "¡Copiados!";
             boton.classList.add("copied");
-            setTimeout(() => {
+            if (boton._resetTimer) clearTimeout(boton._resetTimer);
+            boton._resetTimer = setTimeout(() => {
                 boton.innerText = textoOriginal;
                 boton.classList.remove("copied");
+                boton._resetTimer = null;
             }, 1500);
         } else {
             alert("No se pudieron copiar los datos automáticamente. Cópialos manualmente.");
@@ -126,9 +138,8 @@ async function copiarWifi(boton) {
         return;
     }
 
-    const regexValido = /^[a-zA-Z0-9_\s]+$/;
-    if (!regexValido.test(nombre)) {
-        alert("El nombre de red solo debe contener letras, números y espacios.");
+    if (!REGEX_WIFI_NOMBRE.test(nombre)) {
+        alert("El nombre de red solo debe contener letras, números, guiones bajos (_) y espacios.");
         return;
     }
 
@@ -147,9 +158,8 @@ function validarInputsWifi() {
 
     const nombreVal = inputNombre.value.trim();
     const passVal = inputPass.value.trim();
-    const regexValido = /^[a-zA-Z0-9\s]+$/;
 
-    const nombreOk = nombreVal !== '' && regexValido.test(nombreVal);
+    const nombreOk = nombreVal !== '' && REGEX_WIFI_NOMBRE.test(nombreVal);
     inputNombre.classList.toggle('valid', nombreOk);
     inputNombre.classList.toggle('invalid', !nombreOk);
 
