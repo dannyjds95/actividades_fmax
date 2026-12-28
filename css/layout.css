@@ -242,23 +242,60 @@ html, body {
    3. Adaptación para Móviles / Ventanas Angostas (≤ 768px)
       Mantiene los iconos visibles en una franja más compacta (58px)
    -------------------------------------------------------------------------- */
+/* --------------------------------------------------------------------------
+   3. Adaptación para Móviles / Ventanas Angostas (≤ 768px)
+      El menú se oculta por completo y se desliza encima al pulsar ≡
+   -------------------------------------------------------------------------- */
 @media (max-width: 768px) {
+    /* Elimina la franja lateral para usar el 100% del ancho */
     .app-layout {
-        padding-left: 58px;
+        padding-left: 0;
     }
 
+    /* Oculta completamente el menú fuera de la pantalla */
     .sidebar {
-        width: 58px;
+        width: 250px;
+        border-right: none;
+        box-shadow: none;
+        transform: translateX(-100%);
+        visibility: hidden;
+        pointer-events: none;
+        transition: transform 0.25s ease, visibility 0.25s ease, box-shadow 0.25s ease;
     }
 
+    /* Al abrirse con ≡, se desliza sobre el contenido */
     .sidebar.active {
         width: 250px;
+        transform: translateX(0);
+        visibility: visible;
+        pointer-events: auto;
+        box-shadow: 4px 0 20px rgba(0, 0, 0, 0.18);
+    }
+
+    /* Evita que el logo o los textos parpadeen mientras se desliza al cerrar */
+    .sidebar:not(.active) .sidebar-header {
+        justify-content: flex-start;
+        padding: 18px 20px;
+    }
+
+    .sidebar:not(.active) .sidebar-header h2 {
+        display: block;
+    }
+
+    .sidebar:not(.active) .nav-label {
+        display: inline;
+    }
+
+    .sidebar:not(.active) .nav-item,
+    .sidebar:not(.active) .btn-logout-sidebar {
+        justify-content: flex-start;
+        padding: 12px 14px;
     }
 
     .sidebar-nav,
     .sidebar-footer {
-        padding-left: 6px;
-        padding-right: 6px;
+        padding-left: 10px;
+        padding-right: 10px;
     }
 
     .topbar {
