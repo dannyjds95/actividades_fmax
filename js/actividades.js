@@ -852,165 +852,322 @@ function generarReportePDF() {
         return;
     }
 
+    const lista = Array.isArray(window.actividadesCargadas) ? window.actividadesCargadas : [];
+    if (lista.length === 0) {
+        alert("⚠️ No hay actividades para exportar con los filtros actuales.");
+        return;
+    }
+
     const { jsPDF } = window.jspdf;
-    // Formato horizontal (landscape) para mayor espacio de columnas
     const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    const totalPagesExp = '{total_pages_count_string}';
 
-    // 1. Obtener datos de la Sesión y Filtros
-    const userSession = JSON.parse(localStorage.getItem('usuario_sesion')) || {};
-    const usuarioNombre = userSession.nombre || userSession.usuario || 'Técnico';
+    // 1. Obtener datos de sesión y filtros (IDs directos)
+    let userSession = {};
+    try {
+        userSession = JSON.parse(localStorage.getItem('usuario_sesion') || '{}');
+    } catch (e) {}
 
-    const fechaDesdeInput = document.querySelector('input[type="date"]:first-of-type, #fecha_desde');
-    const fechaHastaInput = document.querySelector('input[type="date"]:last-of-type, #fecha_hasta');
-    const fechaDesde = fechaDesdeInput ? fechaDesdeInput.value : '---';
-    const fechaHasta = fechaHastaInput ? fechaHastaInput.value : '---';
+    const usuarioNombre =
+        userSession.nombre ||
+        userSession.user_nombre ||
+        userSession.usuario ||
+        localStorage.getItem('user_nombre') ||
+        'Técnico';
 
-    // 2. EXTRAER CELDAS DE LA TABLA VISIBLE EN PANTALLA
-    const tableBody = [];
-    // Busca cualquier fila dentro del tbody existente en la página
-    const filasTabla = document.querySelectorAll('tbody tr');
+    const fechaDesde = document.getElementById('fecha_desde')?.value || '---';
+    const fechaHasta = document.getElementById('fecha_hasta')?.value || '---';
 
-    let totalActidadesCount = 0;
-    let sumaMontoTotal = 0;
+    const filtroCuadrillaEl = document.getElementById('filtro_cuadrilla');
+    const cuadVal = filtroCuadrillaEl ? filtroCuadrillaEl.value : '';
+    const esTodasCuadrillas = !cuadVal || cuadVal.toUpperCase() === 'TODAS';
+    const cuadrillaTexto = esTodasCuadrillas
+        ? 'TODAS'
+        : (filtroCuadrillaEl.options[filtroCuadrillaEl.selectedIndex]?.textContent.trim() || `Cuadrilla ${cuadVal}`);
+
+    // Mapa id -> nombre armado desde el select ya cargado
+    const mapaCuadrillas = {};
+    if (filtroCuadrillaEl) {
+        Array.from(filtroCuadrillaEl.options).forEach(opt => {
+            if (opt.value && opt.value.toUpperCase() !== 'TODAS') {
+                mapaCuadrillas[String(opt.value)] = opt.textContent.trim();
+            }
+        });
+    }
+
+    const resolverCuadrilla = (item) => {
+        if (item.cuad_nombre && String(item.cuad_nombre).trim() !== '') return String(item.cuad_nombre).trim();
+        if (item.cuadrilla_nombre && String(item.cuadrilla_nombre).trim() !== '') return String(item.cuadrilla_nombre).trim();
+        if (item.cuadrilla && String(item.cuadrilla).trim() !== '') return String(item.cuadrilla).trim();
+        const key = item.cuad_id !== null && item.cuad_id !== undefined ? String(item.cuad_id) : '';
+        return mapaCuadrillas[key] || 'SIN ASIGNAR';
+    };
+
+    // Etiquetas de otros filtros activos (solo si aplican)
+    const tipoFiltro = document.getElementById('filter_tipo')?.value || '';
+    const clienteFiltro = (document.getElementById('filter_cliente')?.value || '').trim();
+    const cobradasFiltro = (document.getElementById('filter_cobradas')?.value || '').toLowerCase();
+    const filtrosExtra = [];
+    if (tipoFiltro && tipoFiltro.toUpperCase() !== 'TODOS') filtrosExtra.push(`Tipo: ${tipoFiltro}`);
+    if (clienteFiltro) filtrosExtra.push(`Cliente: "${clienteFiltro}"`);
+    if (cobradasFiltro === 'si') filtrosExtra.push('Solo cobradas');
+    if (cobradasFiltro === 'no') filtrosExtra.push('Solo no cobradas');
+
+    // 2. Construir filas y calcular KPIs reales desde window.actividadesCargadas
+    let totalActividades = 0;
+    let sumaFibra = 0;
+    let sumaExcedenteMetros = 0;
+    let sumaExcedenteValor = 0;
     let sumaPuntosRed = 0;
     let sumaEquiposAC = 0;
+    let sumaMontoTotal = 0;
     let sumaValoresCobrados = 0;
 
-    filasTabla.forEach(row => {
-        // Ignorar filas ocultas por filtros o mensajes de "sin datos"
-        if (row.style.display === 'none' || row.cells.length < 5) return;
+    const tableBody = lista.map(item => {
+        const fecha = typeof formatFecha === 'function'
+            ? formatFecha(item.act_fecha)
+            : (item.act_fecha ? String(item.act_fecha).split('T')[0] : '');
 
-        // Limpiar el texto de cada celda quitando saltos de línea y espacios extra
-        const cols = Array.from(row.cells).map(cell => {
-            // Clonar celda para quitar botones o elementos no deseados si existieran
-            const clone = cell.cloneNode(true);
-            const buttons = clone.querySelectorAll('button, a, .btn');
-            buttons.forEach(b => b.remove());
-            return clone.textContent.trim().replace(/\s+/g, ' ');
-        });
+        const cantAct = parseFloat(item.act_cantidad) || 1;
+        const fibra = parseFloat(item.act_fibra) || 0;
+        const excM = parseFloat(item.act_excedente) || 0;
+        const excVal = parseFloat(item.act_excedente_valor) || 0;
+        const ptRed = parseFloat(item.act_pred ?? item.act_pt_red) || 0;
+        const ac = parseFloat(item.act_ac) || 0;
 
-        // Mapear celdas correspondientes a la tabla
-        const fecha = cols[0] || '';
-        const cliente = cols[1] || '';
-        const tipo = cols[2] || '';
-        const forma = cols[3] || '';
-        const fibra = cols[4] || '0 m';
-        const excedente = cols[5] || '0 m ($0.00)';
-        const ptRed = cols[6] || '0';
-        const ac = cols[7] || '0';
-        const total = cols[8] || '$0.00';
-        const cobrados = cols[9] || '$0.00';
+        const tieneTotal = item.act_total !== null && item.act_total !== undefined && item.act_total !== '';
+        const total = tieneTotal ? (parseFloat(item.act_total) || 0) : (parseFloat(item.act_valor) || 0);
+        const cobrado = parseFloat(item.act_valores_cobrados) || 0;
 
-        tableBody.push([fecha, cliente, tipo, forma, fibra, excedente, ptRed, ac, total, cobrados]);
+        // Acumular sumatorias
+        totalActividades += cantAct;
+        sumaFibra += fibra;
+        sumaExcedenteMetros += excM;
+        sumaExcedenteValor += excVal;
+        sumaPuntosRed += ptRed;
+        sumaEquiposAC += ac;
+        sumaMontoTotal += total;
+        sumaValoresCobrados += cobrado;
 
-        // Acumular totales para el resumen
-        totalActidadesCount++;
-        sumaPuntosRed += parseInt(ptRed, 10) || 0;
-        sumaEquiposAC += parseInt(ac, 10) || 0;
+        const fila = [
+            fecha,
+            ...(esTodasCuadrillas ? [resolverCuadrilla(item)] : []),
+            item.act_cliente || 'N/A',
+            item.act_tipo || 'GENERAL',
+            item.act_forma || 'NORMAL',
+            `${fibra} m`,
+            {
+                content: `${excM} m ($${excVal.toFixed(2)})`,
+                styles: excVal > 0 ? { textColor: [30, 64, 175], fontStyle: 'bold' } : { textColor: [100, 116, 139] }
+            },
+            String(ptRed),
+            String(ac),
+            `$${total.toFixed(2)}`,
+            {
+                content: `$${cobrado.toFixed(2)}`,
+                styles: cobrado > 0 ? { textColor: [21, 128, 61], fontStyle: 'bold' } : { textColor: [100, 116, 139] }
+            }
+        ];
 
-        // Convertir formato moneda a número ($20.00 -> 20.00)
-        const parseMoneda = (txt) => parseFloat(String(txt).replace(/[^0-9.-]+/g, "")) || 0;
-        sumaMontoTotal += parseMoneda(total);
-        sumaValoresCobrados += parseMoneda(cobrados);
+        return fila;
     });
 
-    // 3. ENCABEZADO CORPORATIVO
-    doc.setFillColor(15, 23, 42); // #27292e (Azul Oscuro)
-    doc.rect(0, 0, 297, 24, 'F');
+    // 3. ENCABEZADO CORPORATIVO (Banner + línea de acento azul)
+    doc.setFillColor(15, 23, 42);
+    doc.rect(0, 0, 297, 22, 'F');
+    doc.setFillColor(37, 99, 235); // #2563eb (azul del sistema)
+    doc.rect(0, 22, 297, 1.5, 'F');
 
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(16);
-    doc.text('REPORTE DE ACTIVIDADES', 14, 13);
+    doc.setFontSize(15);
+    doc.text('REPORTE DE ACTIVIDADES', 14, 12.5);
 
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    doc.text('SISTEMA DE GESTIÓN TÉCNICA - FMAX', 283, 13, { align: 'right' });
+    doc.text('SISTEMA DE GESTIÓN TÉCNICA - FMAX', 283, 12.5, { align: 'right' });
 
-    // Metadatos
+    // Metadatos (fila 1 y 2)
     doc.setTextColor(51, 65, 85);
     doc.setFontSize(9);
     const fechaImpresion = new Date().toLocaleString('es-EC');
-    doc.text(`Generado por: ${usuarioNombre}`, 14, 30);
-    doc.text(`Fecha de Emisión: ${fechaImpresion}`, 283, 30, { align: 'right' });
-    doc.text(`Período: ${fechaDesde} al ${fechaHasta}`, 14, 35);
 
-    // 4. DIBUJAR TARJETAS DE RESUMEN CON VALORES CALCULADOS
+    doc.text(`Generado por: ${usuarioNombre}`, 14, 29.5);
+    doc.text(`Fecha de Emisión: ${fechaImpresion}`, 283, 29.5, { align: 'right' });
+
+    doc.text(`Período: ${fechaDesde} al ${fechaHasta}`, 14, 34.5);
+
+    // Mostrar cuadrilla destacada a la derecha
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(esTodasCuadrillas ? 51 : 30, esTodasCuadrillas ? 65 : 64, esTodasCuadrillas ? 85 : 175);
+    doc.text(`Cuadrilla: ${cuadrillaTexto}`, 283, 34.5, { align: 'right' });
+
+    let kpiY = 39;
+    if (filtrosExtra.length > 0) {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8);
+        doc.setTextColor(100, 116, 139);
+        doc.text(`Filtros aplicados: ${filtrosExtra.join('  |  ')}`, 14, 39);
+        kpiY = 42.5;
+    }
+
+    // 4. TARJETAS DE RESUMEN DISTRIBUIDAS AL 100% DEL ANCHO (269 mm)
+    const boxX = 14;
+    const boxW = 269;
+    const boxH = 16;
+
     doc.setFillColor(248, 250, 252);
     doc.setDrawColor(226, 232, 240);
-    doc.roundedRect(14, 39, 269, 16, 2, 2, 'FD');
+    doc.setLineWidth(0.3);
+    doc.roundedRect(boxX, kpiY, boxW, boxH, 2, 2, 'FD');
 
     const kpis = [
-        { label: 'TOTAL ACTIVIDADES', val: String(totalActidadesCount) },
-        { label: 'MONTO TOTAL', val: `$${sumaMontoTotal.toFixed(2)}` },
-        { label: 'EXCEDENTE FIBRA', val: '0 m ($0.00)' },
-        { label: 'PUNTOS DE RED', val: String(sumaPuntosRed) },
-        { label: 'EQUIPOS AC', val: String(sumaEquiposAC) },
-        { label: 'VALORES COBRADOS', val: `$${sumaValoresCobrados.toFixed(2)}` }
+        { label: 'TOTAL ACTIVIDADES', val: String(totalActividades), color: [15, 23, 42] },
+        { label: 'MONTO TOTAL', val: `$${sumaMontoTotal.toFixed(2)}`, color: [37, 99, 235] },
+        {
+            label: 'EXCEDENTE FIBRA',
+            val: `${sumaExcedenteMetros} m ($${sumaExcedenteValor.toFixed(2)})`,
+            color: sumaExcedenteValor > 0 ? [30, 64, 175] : [15, 23, 42]
+        },
+        { label: 'PUNTOS DE RED', val: String(sumaPuntosRed), color: [15, 23, 42] },
+        { label: 'EQUIPOS AC', val: String(sumaEquiposAC), color: [15, 23, 42] },
+        { label: 'VALORES COBRADOS', val: `$${sumaValoresCobrados.toFixed(2)}`, color: [21, 128, 61] }
     ];
 
-    const startX = 20;
-    const stepX = 43;
-
+    const colW = boxW / kpis.length;
     kpis.forEach((kpi, idx) => {
-        const posX = startX + (idx * stepX);
+        if (idx > 0) {
+            const sepX = boxX + idx * colW;
+            doc.setDrawColor(226, 232, 240);
+            doc.line(sepX, kpiY + 3, sepX, kpiY + boxH - 3);
+        }
+
+        const centerX = boxX + (idx * colW) + (colW / 2);
+
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(7);
+        doc.setFontSize(6.8);
         doc.setTextColor(100, 116, 139);
-        doc.text(kpi.label, posX, 44);
+        doc.text(kpi.label, centerX, kpiY + 5.5, { align: 'center' });
 
         doc.setFontSize(10);
-        doc.setTextColor(15, 23, 42);
-        doc.text(kpi.val, posX, 50);
+        doc.setTextColor(kpi.color[0], kpi.color[1], kpi.color[2]);
+        doc.text(kpi.val, centerX, kpiY + 12, { align: 'center' });
     });
 
-    // 5. RENDERIZAR TABLA CON JSPDF-AUTOTABLE
+    // 5. CONFIGURACIÓN DINÁMICA DE COLUMNAS (Suma exacta: 269 mm)
+    const encabezados = esTodasCuadrillas
+        ? [['FECHA', 'CUADRILLA', 'CLIENTE', 'TIPO', 'FORMA', 'FIBRA', 'EXCEDENTE', 'PT. RED', 'AC', 'TOTAL', 'V. COBRADOS']]
+        : [['FECHA', 'CLIENTE', 'TIPO', 'FORMA', 'FIBRA', 'EXCEDENTE', 'PT. RED', 'AC', 'TOTAL', 'V. COBRADOS']];
+
+    const columnStyles = esTodasCuadrillas
+        ? {
+            0: { cellWidth: 20, halign: 'center' },
+            1: { cellWidth: 34, halign: 'left' },
+            2: { cellWidth: 56, halign: 'left' },
+            3: { cellWidth: 23, halign: 'center' },
+            4: { cellWidth: 22, halign: 'center' },
+            5: { cellWidth: 15, halign: 'center' },
+            6: { cellWidth: 26, halign: 'center' },
+            7: { cellWidth: 15, halign: 'center' },
+            8: { cellWidth: 12, halign: 'center' },
+            9: { cellWidth: 21, halign: 'right', fontStyle: 'bold' },
+            10: { cellWidth: 25, halign: 'right' }
+        }
+        : {
+            0: { cellWidth: 21, halign: 'center' },
+            1: { cellWidth: 71, halign: 'left' },
+            2: { cellWidth: 26, halign: 'center' },
+            3: { cellWidth: 30, halign: 'center' },
+            4: { cellWidth: 17, halign: 'center' },
+            5: { cellWidth: 27, halign: 'center' },
+            6: { cellWidth: 16, halign: 'center' },
+            7: { cellWidth: 13, halign: 'center' },
+            8: { cellWidth: 22, halign: 'right', fontStyle: 'bold' },
+            9: { cellWidth: 26, halign: 'right' }
+        };
+
+    const tableFoot = [[
+        { content: 'TOTALES', colSpan: esTodasCuadrillas ? 5 : 4, styles: { halign: 'right' } },
+        `${sumaFibra} m`,
+        `${sumaExcedenteMetros} m ($${sumaExcedenteValor.toFixed(2)})`,
+        String(sumaPuntosRed),
+        String(sumaEquiposAC),
+        `$${sumaMontoTotal.toFixed(2)}`,
+        `$${sumaValoresCobrados.toFixed(2)}`
+    ]];
+
+    // 6. RENDERIZAR TABLA CON JSPDF-AUTOTABLE
     doc.autoTable({
-        startY: 59,
-        head: [['FECHA', 'CLIENTE', 'TIPO', 'FORMA', 'FIBRA', 'EXCEDENTE', 'PT. RED', 'AC', 'TOTAL', 'V. COBRADOS']],
+        startY: kpiY + boxH + 4,
+        tableWidth: 269,
+        head: encabezados,
         body: tableBody,
+        foot: tableFoot,
+        showFoot: 'lastPage',
         theme: 'grid',
         styles: {
             font: 'helvetica',
-            fontSize: 8,
-            cellPadding: 2.5,
+            fontSize: 7.5,
+            cellPadding: 2.2,
             textColor: [30, 41, 59],
+            lineColor: [226, 232, 240],
+            lineWidth: 0.2,
             valign: 'middle'
         },
         headStyles: {
             fillColor: [15, 23, 42],
             textColor: [255, 255, 255],
             fontStyle: 'bold',
-            fontSize: 8,
-            halign: 'left'
+            fontSize: 7.2
         },
-        columnStyles: {
-            0: { cellWidth: 22, halign: 'center' },
-            1: { cellWidth: 70 },
-            2: { cellWidth: 26, halign: 'center' },
-            3: { cellWidth: 32, halign: 'left' },
-            4: { cellWidth: 18, halign: 'center' },
-            5: { cellWidth: 28, halign: 'center' },
-            6: { cellWidth: 16, halign: 'center' },
-            7: { cellWidth: 14, halign: 'center' },
-            8: { cellWidth: 22, halign: 'right', fontStyle: 'bold' },
-            9: { cellWidth: 22, halign: 'right' }
+        footStyles: {
+            fillColor: [241, 245, 249],
+            textColor: [15, 23, 42],
+            fontStyle: 'bold',
+            fontSize: 7.5
         },
+        columnStyles,
         alternateRowStyles: {
             fillColor: [248, 250, 252]
         },
-        margin: { left: 14, right: 14, bottom: 18 },
+        margin: { top: 14, left: 14, right: 14, bottom: 16 },
+        // Alinear encabezados y totales con la alineación de su columna
+        didParseCell: function (data) {
+            if (data.section === 'head') {
+                const colStyle = columnStyles[data.column.index];
+                if (colStyle && colStyle.halign) data.cell.styles.halign = colStyle.halign;
+            }
+            if (data.section === 'foot' && data.column.index >= (esTodasCuadrillas ? 5 : 4)) {
+                const colStyle = columnStyles[data.column.index];
+                if (colStyle && colStyle.halign) data.cell.styles.halign = colStyle.halign;
+            }
+        },
         didDrawPage: function () {
-            const strPage = `Página ${doc.internal.getNumberOfPages()}`;
-            doc.setFontSize(8);
+            const pageNum = doc.internal.getNumberOfPages();
+            doc.setDrawColor(226, 232, 240);
+            doc.setLineWidth(0.2);
+            doc.line(14, 197, 283, 197);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(7.5);
             doc.setTextColor(148, 163, 184);
-            doc.text(strPage, 283, 202, { align: 'right' });
-            doc.text('Documento generado automáticamente - Confidencial', 14, 202);
+            doc.text(`Documento generado automáticamente - FMAX | Cuadrilla: ${cuadrillaTexto}`, 14, 202);
+            doc.text(`Página ${pageNum} de ${totalPagesExp}`, 283, 202, { align: 'right' });
         }
     });
 
-    // 6. DESCARGAR ARCHIVO
-    doc.save(`Reporte_Actividades_${fechaDesde}_al_${fechaHasta}.pdf`);
+    if (typeof doc.putTotalPages === 'function') {
+        doc.putTotalPages(totalPagesExp);
+    }
+
+    // 7. DESCARGAR ARCHIVO CON NOMBRE DE CUADRILLA Y FECHAS
+    const slugCuadrilla = cuadrillaTexto
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '') || 'TODAS';
+
+    doc.save(`Reporte_Actividades_${slugCuadrilla}_${fechaDesde}_al_${fechaHasta}.pdf`);
 }
 
 // Vincular al botón de Reporte PDF
