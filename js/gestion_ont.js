@@ -126,7 +126,7 @@ async function copiarWifi(boton) {
         return;
     }
 
-    const regexValido = /^[a-zA-Z0-9\s]+$/;
+    const regexValido = /^[a-zA-Z0-9_\s]+$/;
     if (!regexValido.test(nombre)) {
         alert("El nombre de red solo debe contener letras, números y espacios.");
         return;
